@@ -16,3 +16,4 @@ export const ParagraphId = idSchema('paragraph');
 export const SentenceId = idSchema('sentence');
 export const VariantId = idSchema('variant');
 export const NoteId = idSchema('note');
+export const MistakeId = idSchema('mistake');

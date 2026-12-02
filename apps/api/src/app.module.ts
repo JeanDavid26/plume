@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { EssaysModule } from './essays/essays.module';
 import { HealthModule } from './health/health.module';
+import { MistakesModule } from './mistakes/mistakes.module';
 import { NotesModule } from './notes/notes.module';
 
 @Module({})
@@ -9,7 +10,13 @@ export class AppModule {
   static forRoot(mongoUri: string): DynamicModule {
     return {
       module: AppModule,
-      imports: [MongooseModule.forRoot(mongoUri), HealthModule, EssaysModule, NotesModule],
+      imports: [
+        MongooseModule.forRoot(mongoUri),
+        HealthModule,
+        EssaysModule,
+        NotesModule,
+        MistakesModule,
+      ],
     };
   }
 }

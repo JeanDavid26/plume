@@ -169,3 +169,15 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Contenu repris de `docs/methode.md`**, en données typées (`lib/guide/content.ts`) plutôt qu'en analysant le markdown : les deux se modifient ensemble, la méthode fait référence.
 - **Pas d'exercices** : la méthode s'applique à ses propres textes (principes, étapes, règles, question de sortie). Chaque étape indique le mode de Plume où elle se fait.
 - **Une seule page avec sommaire** (ancres, sommaire fixe sur grand écran) : la méthode se lit d'un bout à l'autre et se consulte par étape.
+
+## Choix par défaut (carnet d'erreurs)
+
+Validés : page dédiée, ajout depuis la page et depuis l'éditeur, carnet de départ importé, erreurs « acquises » conservées.
+
+- **Collection `mistakes`**, propre à l'auteur (pas à un essai) : `essayId` indique seulement d'où vient l'exemple, et l'entrée reste si l'essai est supprimé.
+- **Catégories dans `@plume/shared`** (`MISTAKE_CATEGORIES`), validées par Zod côté API : la même liste servira au guide et à l'aide de l'IA. Ajout de `infinitif-participe`, l'erreur la plus fréquente du carnet de départ.
+- **Carnet de départ en données partagées** (`STARTER_MISTAKES`, IDs fixes `er_starter…`) et importé par `POST /mistakes/starter` en `$setOnInsert` : un second import rétablit une entrée supprimée sans écraser celles qui ont été modifiées. Le bouton d'import n'apparaît que sur un carnet vide.
+- **Pas de file hors ligne** : comme la liste des essais, les modifications sont optimistes et reviennent en arrière avec un message si l'API refuse. Le carnet se consulte, il ne s'écrit pas au fil de la frappe.
+- **Ajout depuis l'éditeur par Ctrl+Alt+E**, dans une fenêtre modale (pas de panneau dans la zone d'écriture) : la sélection, ou à défaut la phrase sous le curseur, devient l'exemple. Désactivé en Produce : on ne corrige pas pendant le premier jet.
+- **Messages éphémères (toasts) avec leur propre action** : « Afficher » mène aux notes après un save for later, au carnet après un ajout, et n'apparaît plus après une erreur d'export.
+- **Ordre du carnet** : ordre d'ajout (le carnet de départ suit l'ordre de priorité). « Acquises » sous la liste, atténuées, avec « Remettre à surveiller ».

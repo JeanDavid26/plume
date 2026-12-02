@@ -2,10 +2,12 @@ import { z } from 'zod';
 import {
   Essay,
   EssaySummary,
+  Mistake,
   NoteView,
   type ApplyOpsRequest,
   type CreateEssayRequest,
   type UpdateEssayRequest,
+  type UpsertMistakeRequest,
   type UpsertNoteRequest,
 } from '@plume/shared';
 
@@ -83,6 +85,11 @@ export function createApi(fetchFn: Fetch = fetch) {
     upsertNote: (id: string, body: UpsertNoteRequest) =>
       request(fetchFn, 'PUT', `/notes/${id}`, NoteView, body),
     deleteNote: (id: string) => request(fetchFn, 'DELETE', `/notes/${id}`, NoContent),
+    listMistakes: () => request(fetchFn, 'GET', '/mistakes', Mistake.array()),
+    upsertMistake: (id: string, body: UpsertMistakeRequest) =>
+      request(fetchFn, 'PUT', `/mistakes/${id}`, Mistake, body),
+    deleteMistake: (id: string) => request(fetchFn, 'DELETE', `/mistakes/${id}`, NoContent),
+    importStarterMistakes: () => request(fetchFn, 'POST', '/mistakes/starter', Mistake.array()),
   };
 }
 

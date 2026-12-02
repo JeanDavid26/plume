@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
   import { resolve } from '$app/paths';
+  import { goto } from '$app/navigation';
   import { Highlighter } from '@lucide/svelte';
   import type { Editor } from '@tiptap/core';
   import { TextSelection } from '@tiptap/pm/state';
@@ -37,6 +38,8 @@
   import { runsForActivation, SentenceVariants } from '#lib/variants/variants.svelte.js';
   import type { VariantSets } from '#lib/sync/drafts.js';
   import SideRail from '#lib/components/SideRail.svelte';
+  import MistakeDialog from '#lib/carnet/MistakeDialog.svelte';
+  import type { MistakeInput } from '#lib/carnet/carnet.svelte.js';
   import {
     cursorContext,
     EMPTY_CONTEXT,
@@ -267,6 +270,13 @@
   // ---------- Save for later : envoyer une phrase ou un paragraphe dans une note ----------
 
   let toast = $state<string | null>(null);
+  /** Action proposée par le message affiché (aucune pour une erreur). */
+  let toastAction = $state<{ label: string; run: () => void } | undefined>();
+
+  function showToast(message: string, action?: { label: string; run: () => void }) {
+    toast = message;
+    toastAction = action;
+  }
 
   /**
    * Met une phrase ou un paragraphe de côté : son texte devient une note de l'essai et il
@@ -302,10 +312,12 @@
     const command =
       target.kind === 'sentence' ? removeSentence(target.id) : removeParagraph(target.id, newId);
     command(editor.state, editor.view.dispatch);
-    toast =
+    showToast(
       target.kind === 'sentence'
         ? 'Phrase mise de côté dans les notes'
-        : 'Paragraphe mis de côté dans les notes';
+        : 'Paragraphe mis de côté dans les notes',
+      { label: 'Afficher', run: () => (notesOpen = true) },
+    );
   }
 
   // ---------- Export (variantes actives seulement) ----------
@@ -340,9 +352,38 @@
         error instanceof ApiError || !(error instanceof Error)
           ? describeError(error)
           : error.message;
-      toast = `Export impossible : ${reason}`;
+      showToast(`Export impossible : ${reason}`);
     } finally {
       exporting = false;
+    }
+  }
+
+  // ---------- Carnet d'erreurs : ajouter un exemple tiré du texte ----------
+
+  const mistakesApi = createApi();
+  let mistakeOpen = $state(false);
+  let mistakeInitial = $state<Partial<MistakeInput>>({});
+
+  /** Ctrl+Alt+E : la sélection, ou à défaut la phrase sous le curseur, devient l'exemple. */
+  function addToCarnet() {
+    if (!editor) return;
+    const { from, to } = editor.state.selection;
+    const selected = editor.state.doc.textBetween(from, to, ' ').trim();
+    const example =
+      selected || (context.sentenceId ? runsToText(liveRuns(context.sentenceId)).trim() : '');
+    mistakeInitial = { example, essayId };
+    mistakeOpen = true;
+  }
+
+  async function saveMistake(input: MistakeInput) {
+    try {
+      await mistakesApi.upsertMistake(newId('mistake'), { ...input, status: 'active' });
+      showToast('Ajoutée au carnet d’erreurs', {
+        label: 'Afficher',
+        run: () => void goto(resolve('/carnet')),
+      });
+    } catch (error) {
+      showToast(`Ajout au carnet impossible : ${describeError(error)}`);
     }
   }
 
@@ -419,6 +460,11 @@
     if (event.altKey && event.shiftKey && event.code === 'KeyN') {
       event.preventDefault();
       createNoteHere();
+      return;
+    }
+    if (event.ctrlKey && event.altKey && event.code === 'KeyE') {
+      event.preventDefault();
+      addToCarnet();
     }
   }
 
@@ -665,10 +711,17 @@
   {#if toast}
     <Toast
       message={toast}
-      action={produce ? undefined : { label: 'Afficher', run: () => (notesOpen = true) }}
+      action={produce ? undefined : toastAction}
       ondismiss={() => (toast = null)}
     />
   {/if}
+
+  <MistakeDialog
+    bind:open={mistakeOpen}
+    title="Ajouter au carnet d’erreurs"
+    initial={mistakeInitial}
+    onsave={saveMistake}
+  />
 
   {#if produce && produceHint}
     <p

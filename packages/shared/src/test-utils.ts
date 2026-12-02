@@ -10,6 +10,7 @@ export function sequentialIds() {
     sentence: 'st',
     variant: 'vr',
     note: 'nt',
+    mistake: 'er',
   };
   return (kind: IdKind) => `${prefix[kind]}_test${String(++n).padStart(4, '0')}`;
 }

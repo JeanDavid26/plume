@@ -90,7 +90,9 @@ Une passe par type de problème, pas tout à la fois :
 
 Le carnet liste ses erreurs récurrentes, chacune avec sa catégorie, un exemple tiré de ses propres textes, la règle et un test pour la repérer seul.
 
-On le relit avant la relecture finale. Quand une erreur ne revient plus pendant plusieurs textes, elle sort du carnet.
+On le relit avant la relecture finale. Quand une erreur ne revient plus pendant plusieurs textes, elle passe en « acquise ».
+
+Dans Plume, le carnet a sa page (lien « Carnet » de l'en-tête) ; Ctrl+Alt+E y ajoute la sélection depuis un essai. Le carnet ci-dessous est le carnet de départ qu'on peut y importer.
 
 ### Mon carnet (décembre 2026)
 

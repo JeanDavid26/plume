@@ -1,0 +1,82 @@
+import { z } from 'zod';
+import {
+  Essay,
+  EssaySummary,
+  type ApplyOpsRequest,
+  type CreateEssayRequest,
+  type UpdateEssayRequest,
+} from '@plume/shared';
+
+export type Fetch = typeof fetch;
+
+/** Erreur HTTP de l'API (ou réseau : `status` vaut 0). */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly body?: unknown,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+
+  /** Vrai si l'API n'a pas pu être jointe (hors ligne, serveur arrêté). */
+  get isNetworkError(): boolean {
+    return this.status === 0;
+  }
+}
+
+async function request<S extends z.ZodType>(
+  fetchFn: Fetch,
+  method: string,
+  path: string,
+  schema: S,
+  body?: unknown,
+): Promise<z.output<S>> {
+  let res: Response;
+  try {
+    res = await fetchFn(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (cause) {
+    throw new ApiError(0, 'API injoignable', cause);
+  }
+
+  const text = await res.text();
+  const json: unknown = text ? JSON.parse(text) : undefined;
+  if (!res.ok) {
+    const message =
+      json && typeof json === 'object' && 'message' in json && typeof json.message === 'string'
+        ? json.message
+        : `Erreur ${res.status}`;
+    throw new ApiError(res.status, message, json);
+  }
+  return schema.parse(json);
+}
+
+const NoContent = z.undefined();
+export const ApplyOpsResult = z.object({
+  updatedAt: z.iso.datetime(),
+  wordCount: z.number().int(),
+});
+export type ApplyOpsResult = z.infer<typeof ApplyOpsResult>;
+
+/** Client typé de l'API ; les réponses sont validées par les schémas partagés. */
+export function createApi(fetchFn: Fetch = fetch) {
+  return {
+    listEssays: () => request(fetchFn, 'GET', '/essays', EssaySummary.array()),
+    getEssay: (id: string) => request(fetchFn, 'GET', `/essays/${id}`, Essay),
+    createEssay: (body: CreateEssayRequest = {}) =>
+      request(fetchFn, 'POST', '/essays', Essay, body),
+    renameEssay: (id: string, body: UpdateEssayRequest) =>
+      request(fetchFn, 'PATCH', `/essays/${id}`, Essay, body),
+    deleteEssay: (id: string) => request(fetchFn, 'DELETE', `/essays/${id}`, NoContent),
+    duplicateEssay: (id: string) => request(fetchFn, 'POST', `/essays/${id}/duplicate`, Essay),
+    applyOps: (id: string, body: ApplyOpsRequest) =>
+      request(fetchFn, 'POST', `/essays/${id}/ops`, ApplyOpsResult, body),
+  };
+}
+
+export type Api = ReturnType<typeof createApi>;

@@ -47,6 +47,16 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **La copie d'un essai copie aussi ses notes** avec de nouveaux IDs et des cibles remappées ; le titre devient « Titre (copie) ».
 - **Tests d'intégration sur `mongodb-memory-server` en replica set** : `pnpm test` ne dépend pas de Docker. Le binaire `mongod` est téléchargé une fois, au premier lancement des tests.
 
+## Choix par défaut (étape 3 : liste des essais)
+
+- **Front en mode SPA** (`ssr = false`) : les appels `/api` passent par le proxy Vite, et l'état local (IndexedDB, à venir) n'existe que dans le navigateur. Le rendu serveur n'apporterait rien à un outil local.
+- **Client API typé** qui valide chaque réponse avec les schémas partagés ; une erreur réseau devient une `ApiError` de statut 0, pour la distinguer d'un refus de l'API.
+- **Renommage et suppression optimistes** dans la liste, avec retour arrière et message si l'API échoue. La création et la duplication attendent la réponse (il faut l'ID et le contenu du serveur).
+- **Logique de la liste dans une classe à runes** (`essay-list.svelte.ts`), testée sans DOM ; les composants restent minces.
+- **Renommage en place** (Entrée valide, Échap annule, perte du focus valide) ; suppression derrière un `<dialog>` de confirmation.
+- **Polices auto-hébergées** via Fontsource (Inter, Courier Prime) : rien n'est chargé depuis Internet. Icônes Lucide.
+- **Page d'essai provisoire en lecture seule**, remplacée par l'éditeur à l'étape suivante.
+
 ## Interface
 
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

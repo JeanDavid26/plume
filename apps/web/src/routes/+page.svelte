@@ -1,17 +1,105 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { describeHealth, fetchHealth, type HealthLabel } from '#lib/health.js';
+  import { resolve } from '$app/paths';
+  import { goto } from '$app/navigation';
+  import { Plus, X } from '@lucide/svelte';
+  import type { EssaySummary } from '@plume/shared';
+  import { createApi } from '#lib/api/client.js';
+  import AppHeader from '#lib/components/AppHeader.svelte';
+  import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+  import EssayRow from '#lib/essays/EssayRow.svelte';
+  import { EssayList } from '#lib/essays/essay-list.svelte.js';
+  import { UNTITLED } from '#lib/format.js';
+  import type { PageProps } from './$types';
 
-  let label = $state<HealthLabel | 'Vérification…'>('Vérification…');
+  let { data }: PageProps = $props();
 
-  onMount(async () => {
-    label = describeHealth(await fetchHealth());
-  });
+  // L'état initial vient du load ; la liste vit ensuite sa vie côté client.
+  // svelte-ignore state_referenced_locally
+  const list = new EssayList(createApi(), data.essays);
+  // svelte-ignore state_referenced_locally
+  if (data.loadError) list.error = data.loadError;
+
+  let toDelete = $state<EssaySummary | null>(null);
+  let confirmOpen = $state(false);
+
+  async function createAndOpen() {
+    const essay = await list.create();
+    if (essay) await goto(resolve('/essays/[id]', { id: essay.id }));
+  }
+
+  function askDelete(essay: EssaySummary) {
+    toDelete = essay;
+    confirmOpen = true;
+  }
 </script>
 
-<main class="grid min-h-screen place-items-center">
-  <div class="border-line bg-surface rounded-lg border px-10 py-8 text-center">
-    <h1 class="font-mono text-2xl tracking-tight">Plume</h1>
-    <p class="text-ink-muted mt-2 text-sm">{label}</p>
-  </div>
-</main>
+<svelte:head><title>Essais · Plume</title></svelte:head>
+
+<div class="flex min-h-screen flex-col">
+  <AppHeader>
+    {#snippet breadcrumb()}
+      <span class="text-ink">Essais</span>
+    {/snippet}
+    {#snippet actions()}
+      <button
+        type="button"
+        onclick={createAndOpen}
+        disabled={list.busy}
+        class="bg-accent hover:bg-accent-hover flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60"
+      >
+        <Plus size={15} /> Nouvel essai
+      </button>
+    {/snippet}
+  </AppHeader>
+
+  <main class="flex-1 p-3 pt-0">
+    <div class="border-line bg-surface mx-auto mt-3 max-w-3xl rounded-lg border p-6">
+      <h1 class="mb-4 font-mono text-lg">Essais</h1>
+
+      {#if list.error}
+        <div
+          role="alert"
+          class="border-danger/40 bg-danger-soft mb-4 flex items-start gap-2 rounded-md border px-3 py-2 text-sm"
+        >
+          <p class="flex-1">{list.error}</p>
+          <button type="button" aria-label="Fermer" onclick={() => list.dismissError()}>
+            <X size={15} />
+          </button>
+        </div>
+      {/if}
+
+      {#if list.essays.length === 0}
+        <div class="py-16 text-center">
+          <p class="text-ink-muted text-sm">Aucun essai pour l’instant.</p>
+          <button
+            type="button"
+            onclick={createAndOpen}
+            class="text-accent hover:text-accent-hover mt-3 text-sm"
+          >
+            Commencer un essai
+          </button>
+        </div>
+      {:else}
+        <ul class="-mx-3">
+          {#each list.essays as essay (essay.id)}
+            <EssayRow
+              {essay}
+              onrename={(title) => list.rename(essay.id, title)}
+              onduplicate={() => list.duplicate(essay.id)}
+              ondelete={() => askDelete(essay)}
+            />
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  </main>
+</div>
+
+<ConfirmDialog
+  bind:open={confirmOpen}
+  title="Supprimer l’essai ?"
+  message={`« ${toDelete?.title || UNTITLED} » et toutes ses notes seront supprimés définitivement.`}
+  confirmLabel="Supprimer"
+  danger
+  onconfirm={() => toDelete && list.remove(toDelete.id)}
+/>

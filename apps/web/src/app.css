@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/courier-prime';
+@import '@fontsource/courier-prime/700.css';
 
 /*
  * Jetons de design (thème sombre inspiré de docs/ux-reference).
@@ -6,14 +9,22 @@
  * surface : panneaux et zone d'écriture
  */
 @theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Courier Prime', ui-monospace, monospace;
+
   --color-chrome: #0f1014;
   --color-surface: #191a1e;
   --color-surface-raised: #202126;
+  --color-surface-hover: #24252b;
   --color-line: #26272d;
   --color-ink: #e6e6e8;
   --color-ink-muted: #8b8c93;
+  --color-ink-faint: #5d5e66;
   --color-accent: #249a66;
+  --color-accent-hover: #2bb177;
   --color-accent-soft: #1d3b2e;
+  --color-danger: #e5484d;
+  --color-danger-soft: #3b1d20;
   --color-reorder: #8b5cf6;
 }
 
@@ -22,5 +33,9 @@ html {
 }
 
 body {
-  @apply bg-chrome text-ink antialiased;
+  @apply bg-chrome text-ink font-sans antialiased;
+}
+
+:focus-visible {
+  @apply outline-accent outline-2 outline-offset-2;
 }

@@ -57,6 +57,17 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Polices auto-hébergées** via Fontsource (Inter, Courier Prime) : rien n'est chargé depuis Internet. Icônes Lucide.
 - **Page d'essai provisoire en lecture seule**, remplacée par l'éditeur à l'étape suivante.
 
+## Choix par défaut (étape 4 : éditeur)
+
+- **TipTap sans StarterKit** : schéma maison `doc > section+ > (sectionTitle, paragraph+)`. Les titres de section n'acceptent aucune mise en forme. Les sections sont `isolating` : aucune suppression ou jointure native ne les traverse.
+- **Plugins en ProseMirror pur**, enveloppés dans une extension TipTap : ils se testent sur un `EditorState` sans navigateur.
+- **Qui garde l'ID quand il apparaît deux fois** : un paragraphe non modifié garde ses IDs de phrase ; les paragraphes modifiés sont traités dans l'ordre du document et se réservent leurs IDs au fur et à mesure. Pour les blocs, la première occurrence garde l'ID (Entrée au milieu d'un paragraphe : la fin reçoit un nouvel ID).
+- **Collage** : les IDs déjà présents dans le document sont régénérés (c'est une copie), sauf pour un glisser-déposer interne, où la source disparaît dans la même transaction.
+- **Cimetière de phrases** : les phrases d'un paragraphe supprimé y sont gardées (200 au plus, en mémoire, pour la session) ; un texte collé assez proche reprend leur ID.
+- **Pas de segmentation pendant une composition** (IME, touches mortes) : elle est reportée.
+- **Raccourcis de structure** : Entrée dans un titre envoie la fin du titre dans un nouveau paragraphe ; Ctrl/Cmd+Entrée crée une section après le paragraphe courant (les paragraphes suivants y passent) ; Retour arrière en tête du premier paragraphe remonte dans le titre, et sur un titre vide fusionne la section avec la précédente.
+- **Bouton « Phrases »** dans l'en-tête : affiche les phrases détectées en couleurs alternées (décorations), pour vérifier la segmentation.
+
 ## Interface
 
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

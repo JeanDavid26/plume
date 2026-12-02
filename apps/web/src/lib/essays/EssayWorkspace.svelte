@@ -24,6 +24,8 @@
     sentenceRuns,
   } from '#lib/editor/plugins/rewrite.js';
   import RewritePanel from '#lib/variants/RewritePanel.svelte';
+  import ReorderPanel from '#lib/reorder/ReorderPanel.svelte';
+  import { applyReorder, type ReorderTarget } from '#lib/reorder/moves.js';
   import { runsForActivation, SentenceVariants } from '#lib/variants/variants.svelte.js';
   import type { VariantSets } from '#lib/sync/drafts.js';
   import SideRail from '#lib/components/SideRail.svelte';
@@ -213,6 +215,16 @@
 
   /** Sélectionne la phrase entière dans l'éditeur (le curseur seul, à la frontière avec la
    * phrase précédente, désignerait celle-ci). */
+  function reorder(target: ReorderTarget) {
+    if (editor) applyReorder(target, newId)(editor.state, editor.view.dispatch);
+  }
+
+  /** Clic sur une carte du panneau Réorganisation : aller à l'élément dans le texte. */
+  function focusReorderItem(target: HighlightTarget) {
+    if (target.kind === 'sentence') selectSentence(target.id);
+    else focusBlock(target);
+  }
+
   function selectSentence(sentenceId: string) {
     if (!editor) return;
     const range = sentenceRange(editor.state, sentenceId);
@@ -283,6 +295,11 @@
       event.preventDefault();
       if (produce) exitProduce();
       else enterProduce();
+      return;
+    }
+    if (event.ctrlKey && event.altKey && event.code === 'KeyR') {
+      event.preventDefault();
+      if (!produce) selectMode('reorder');
       return;
     }
     if (event.ctrlKey && event.altKey && event.code === 'KeyW') {
@@ -470,6 +487,19 @@
           onedit={editVariant}
           onactivate={activateVariant}
           onpreview={previewVariant}
+        />
+      </aside>
+    {/if}
+    {#if !produce && panel === 'reorder'}
+      <aside
+        class="border-line bg-surface my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border"
+        aria-label="Réorganisation"
+      >
+        <ReorderPanel
+          sections={rewriteSections}
+          onmove={reorder}
+          onhover={highlight}
+          onfocus={focusReorderItem}
         />
       </aside>
     {/if}

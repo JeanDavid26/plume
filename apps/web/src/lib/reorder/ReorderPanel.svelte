@@ -1,0 +1,234 @@
+<script lang="ts">
+  import { tick } from 'svelte';
+  import { GripVertical } from '@lucide/svelte';
+  import type { SentenceOutlineSection } from '../editor/outline.js';
+  import type { HighlightTarget } from '../editor/plugins/highlight.js';
+  import { UNTITLED } from '../format.js';
+  import { halfOf } from '../outline/drop.js';
+  import {
+    reorderDropTarget,
+    reorderStep,
+    type ReorderHint,
+    type ReorderItem,
+    type ReorderTarget,
+  } from './moves.js';
+
+  let {
+    sections,
+    onmove,
+    onhover,
+    onfocus,
+  }: {
+    sections: SentenceOutlineSection[];
+    onmove: (target: ReorderTarget) => void;
+    onhover: (target: HighlightTarget | null) => void;
+    onfocus: (target: HighlightTarget) => void;
+  } = $props();
+
+  let dragging = $state<ReorderItem | null>(null);
+  let hint = $state<ReorderHint | null>(null);
+  let list: HTMLElement;
+
+  function start(event: DragEvent, item: ReorderItem) {
+    event.stopPropagation();
+    dragging = item;
+    onhover(null);
+    event.dataTransfer?.setData('text/plain', item.id);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+  }
+
+  function end() {
+    dragging = null;
+    hint = null;
+  }
+
+  /** Accepte le survol si `next` est une indication valable pour l'élément glissé. */
+  function over(event: DragEvent, next: ReorderHint | null) {
+    if (!dragging || !next) return;
+    event.preventDefault();
+    event.stopPropagation();
+    hint = next;
+  }
+
+  function drop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    const target = dragging && hint ? reorderDropTarget(sections, dragging, hint) : null;
+    end();
+    if (target) onmove(target);
+  }
+
+  const half = (event: DragEvent) => halfOf(event, event.currentTarget as HTMLElement);
+
+  function hintClass(on: ReorderHint['on'], id: string): string {
+    if (!hint || hint.on !== on || hint.id !== id) return '';
+    if (hint.position === 'inside') return 'ring-1 ring-reorder';
+    return hint.position === 'before'
+      ? 'shadow-[inset_0_2px_0_var(--color-reorder)]'
+      : 'shadow-[inset_0_-2px_0_var(--color-reorder)]';
+  }
+
+  async function onkeydown(event: KeyboardEvent, item: ReorderItem) {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    const target = reorderStep(sections, item, event.key === 'ArrowUp' ? 'up' : 'down');
+    if (!target) return;
+    onmove(target);
+    await tick();
+    list.querySelector<HTMLElement>(`[data-card="${item.id}"]`)?.focus();
+  }
+
+  const isDragged = (id: string) => dragging?.id === id;
+</script>
+
+<div class="flex h-full flex-col">
+  <div class="px-4 pt-4 pb-2">
+    <h2 class="font-mono text-[15px]">Réorganisation</h2>
+    <p class="text-ink-faint mt-1 text-[11px]">
+      Glissez sections, paragraphes et phrases, ou Alt+↑/↓ sur une carte.
+    </p>
+  </div>
+
+  <ol
+    bind:this={list}
+    class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-6"
+    aria-label="Structure de l’essai"
+  >
+    {#each sections as section (section.id)}
+      <li
+        draggable="true"
+        ondragstart={(e) => start(e, { kind: 'section', id: section.id })}
+        ondragend={end}
+        ondragover={(e) =>
+          over(
+            e,
+            dragging?.kind === 'section'
+              ? { on: 'section', id: section.id, position: half(e) }
+              : null,
+          )}
+        ondrop={drop}
+        class={[
+          'rounded-md transition-opacity',
+          isDragged(section.id) && 'opacity-40',
+          hintClass('section', section.id),
+        ]}
+      >
+        <div
+          class="group flex items-center gap-1 rounded px-1 py-1"
+          role="presentation"
+          ondragover={(e) =>
+            over(
+              e,
+              dragging?.kind === 'paragraph'
+                ? { on: 'section', id: section.id, position: 'inside' }
+                : null,
+            )}
+          ondrop={drop}
+          onmouseenter={() => !dragging && onhover({ kind: 'section', id: section.id })}
+          onmouseleave={() => onhover(null)}
+        >
+          <span class="text-ink-faint cursor-grab" aria-hidden="true">
+            <GripVertical size={13} />
+          </span>
+          <button
+            type="button"
+            data-card={section.id}
+            onclick={() => onfocus({ kind: 'section', id: section.id })}
+            onkeydown={(e) => onkeydown(e, { kind: 'section', id: section.id })}
+            class={[
+              'min-w-0 flex-1 truncate text-left font-mono text-[12px]',
+              section.title ? 'text-ink' : 'text-ink-faint italic',
+            ]}
+            title="Section (Alt+↑/↓ pour déplacer)"
+          >
+            {section.title || UNTITLED}
+          </button>
+        </div>
+
+        <ol class="mt-1 space-y-1.5">
+          {#each section.paragraphs as paragraph, index (paragraph.id)}
+            <li
+              draggable="true"
+              ondragstart={(e) => start(e, { kind: 'paragraph', id: paragraph.id })}
+              ondragend={end}
+              ondragover={(e) =>
+                over(
+                  e,
+                  dragging?.kind === 'paragraph'
+                    ? { on: 'paragraph', id: paragraph.id, position: half(e) }
+                    : dragging?.kind === 'sentence'
+                      ? { on: 'paragraph', id: paragraph.id, position: 'inside' }
+                      : null,
+                )}
+              ondrop={drop}
+              class={[
+                'border-line bg-surface-raised rounded-md border p-1 transition-opacity',
+                isDragged(paragraph.id) && 'border-reorder opacity-40',
+                hintClass('paragraph', paragraph.id),
+              ]}
+            >
+              <div
+                class="text-ink-faint flex items-center gap-1 px-1 text-[10px] tracking-wide uppercase"
+                role="presentation"
+                onmouseenter={() => !dragging && onhover({ kind: 'paragraph', id: paragraph.id })}
+                onmouseleave={() => onhover(null)}
+              >
+                <span class="cursor-grab" aria-hidden="true"><GripVertical size={11} /></span>
+                <button
+                  type="button"
+                  data-card={paragraph.id}
+                  onclick={() => onfocus({ kind: 'paragraph', id: paragraph.id })}
+                  onkeydown={(e) => onkeydown(e, { kind: 'paragraph', id: paragraph.id })}
+                  class="hover:text-ink flex-1 py-0.5 text-left"
+                  title="Paragraphe (Alt+↑/↓ pour déplacer)"
+                >
+                  Paragraphe {index + 1}
+                </button>
+              </div>
+              {#if paragraph.sentences.length === 0}
+                <p class="text-ink-faint px-2 py-1 text-xs italic">Paragraphe vide</p>
+              {:else}
+                <ol class="space-y-0.5">
+                  {#each paragraph.sentences as sentence (sentence.id)}
+                    <li
+                      draggable="true"
+                      ondragstart={(e) => start(e, { kind: 'sentence', id: sentence.id })}
+                      ondragend={end}
+                      ondragover={(e) =>
+                        over(
+                          e,
+                          dragging?.kind === 'sentence'
+                            ? { on: 'sentence', id: sentence.id, position: half(e) }
+                            : null,
+                        )}
+                      ondrop={drop}
+                      onmouseenter={() =>
+                        !dragging && onhover({ kind: 'sentence', id: sentence.id })}
+                      onmouseleave={() => onhover(null)}
+                      class={[
+                        'hover:border-reorder hover:bg-surface-hover rounded border-l-2 border-transparent',
+                        isDragged(sentence.id) && 'opacity-40',
+                        hintClass('sentence', sentence.id),
+                      ]}
+                    >
+                      <button
+                        type="button"
+                        data-card={sentence.id}
+                        onclick={() => onfocus({ kind: 'sentence', id: sentence.id })}
+                        onkeydown={(e) => onkeydown(e, { kind: 'sentence', id: sentence.id })}
+                        class="text-ink-muted hover:text-ink w-full cursor-grab px-2 py-1.5 text-left text-[13px] leading-relaxed"
+                        title="Phrase (Alt+↑/↓ pour déplacer)"
+                      >
+                        <span class="line-clamp-3">{sentence.text.trim()}</span>
+                      </button>
+                    </li>
+                  {/each}
+                </ol>
+              {/if}
+            </li>
+          {/each}
+        </ol>
+      </li>
+    {/each}
+  </ol>
+</div>

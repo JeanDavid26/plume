@@ -124,6 +124,16 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Choisir une phrase dans le panneau la sélectionne entièrement** dans l'éditeur : un simple curseur à son début, à la frontière avec la précédente, désignerait la précédente (règle de la frappe). Le contexte d'une sélection se lit à partir de son début.
 - **Raccourci** : Ctrl+Alt+W ouvre ou ferme le panneau (comme dans la référence).
 
+## Choix par défaut (étape 10 : Reorder)
+
+- **Panneau Réorganisation** (Ctrl+Alt+R, comme dans la référence) : sections, paragraphes numérotés et phrases en cartes ; glisser-déposer à chaque niveau et Alt+↑/↓ sur une carte qui a le focus. Survol : l'élément est mis en évidence dans le texte ; clic : il y est sélectionné.
+- **Déplacer une phrase** reconstruit les paragraphes touchés à partir des nœuds de texte existants : ID (mark) et mise en forme suivent, l'annulation fonctionne, et la sauvegarde envoie un `setParagraph` par paragraphe (côté serveur, la phrase garde ses variantes, voir `applyOps`).
+- **Espaces entre phrases rétablis** après un déplacement : chaque phrase sauf la dernière se termine par une espace, la dernière n'en garde pas. Une phrase sans ponctuation finale déplacée au milieu d'un paragraphe peut être fusionnée par la segmentation avec la suivante (une seule garde alors son ID).
+- **Clavier** : une phrase en tête de paragraphe remonte à la fin du paragraphe précédent, en fin de paragraphe elle descend au début du suivant (y compris d'une section à l'autre). Paragraphes et sections suivent les règles de l'Outline.
+- **Dépôts** : une phrase déposée sur un paragraphe (hors carte de phrase) va à sa fin, ce qui permet de remplir un paragraphe vide ; un paragraphe déposé sur l'en-tête d'une section va en tête de cette section.
+- **Pas de sélection multiple** pour l'instant (la référence en a une) ; pas de poignée de déplacement dans la marge de l'éditeur : le glisser-déposer natif du texte dans ProseMirror fonctionne déjà et garde les IDs.
+- **Couleur violette** pour les indicateurs de dépôt et l'élément glissé, comme dans la référence.
+
 ## Interface
 
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

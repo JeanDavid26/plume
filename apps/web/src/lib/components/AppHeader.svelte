@@ -14,11 +14,11 @@
     aria-label="Plume, liste des essais"
   >
     <Logo size={30} />
-    <span class="font-mono text-[17px] tracking-tight text-ink">Plume</span>
+    <span class="font-title text-[17px] font-semibold tracking-tight text-ink">Plume</span>
   </a>
-  <span class="font-mono text-lg text-ink-faint" aria-hidden="true">|</span>
+  <span class="text-lg text-ink-faint" aria-hidden="true">|</span>
   <nav
-    class="flex min-w-0 flex-1 items-center gap-2 font-mono text-sm text-ink-muted"
+    class="flex min-w-0 flex-1 items-center gap-2 font-title text-sm text-ink-muted"
     aria-label="Fil d’Ariane"
   >
     {@render breadcrumb?.()}

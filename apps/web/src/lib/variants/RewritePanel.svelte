@@ -47,7 +47,7 @@
 
 <div class="flex h-full flex-col">
   <div class="px-4 pt-4 pb-1">
-    <h2 class="font-mono text-[15px]">Réécriture</h2>
+    <h2 class="font-title text-[15px] font-semibold">Réécriture</h2>
     <p class="mt-1 text-[11px] text-ink-faint">
       Choisissez une phrase, écrivez des variantes, comparez-les dans le paragraphe (survol) et
       gardez la meilleure.
@@ -58,7 +58,7 @@
     {#each sections as section (section.id)}
       <section aria-label={section.title || UNTITLED}>
         {#if section.title}
-          <h3 class="mb-2 font-mono text-[12px] text-ink-muted">{section.title}</h3>
+          <h3 class="mb-2 font-title text-[12px] font-medium text-ink-muted">{section.title}</h3>
         {/if}
         <div class="space-y-2">
           {#each section.paragraphs as paragraph (paragraph.id)}

@@ -1,7 +1,5 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
-@import '@fontsource/courier-prime';
-@import '@fontsource/courier-prime/700.css';
 
 /*
  * Jetons de design (thème sombre inspiré de docs/ux-reference).
@@ -10,7 +8,8 @@
  */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Courier Prime', ui-monospace, monospace;
+  /* Titres : même sans-serif que le texte, en semi-gras */
+  --font-title: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-chrome: #0f1014;
   --color-surface: #191a1e;
@@ -52,7 +51,7 @@ body {
 }
 
 .essay-prose .section-title {
-  @apply mb-3 font-mono text-[15px] font-normal tracking-tight text-ink;
+  @apply mb-3 font-title text-[15px] font-semibold tracking-tight text-ink;
 }
 
 .essay-prose p {
@@ -112,7 +111,8 @@ body {
   @apply border-l-2 border-line pl-2 text-ink-muted;
 }
 .note-body code {
-  @apply rounded bg-chrome px-1 font-mono text-[12px];
+  /* Tout en sans-serif : le code se distingue par son fond */
+  @apply rounded bg-chrome px-1 text-[13px];
 }
 .note-body a {
   @apply text-accent underline;

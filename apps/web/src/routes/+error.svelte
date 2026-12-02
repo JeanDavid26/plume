@@ -8,7 +8,7 @@
   <AppHeader />
   <main class="grid flex-1 place-items-center p-6 text-center">
     <div>
-      <p class="font-mono text-2xl">{page.status}</p>
+      <p class="font-title text-2xl font-semibold">{page.status}</p>
       <p class="mt-2 text-sm text-ink-muted">{page.error?.message}</p>
       <a href={resolve('/')} class="mt-4 inline-block text-sm text-accent hover:text-accent-hover">
         Retour aux essais

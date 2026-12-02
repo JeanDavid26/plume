@@ -91,7 +91,7 @@
 
 <div class="flex h-full flex-col">
   <div class="flex items-center justify-between px-4 pt-4 pb-2">
-    <h2 class="font-mono text-[15px]">Notes</h2>
+    <h2 class="font-title text-[15px] font-semibold">Notes</h2>
     <div class="flex items-center gap-2">
       {#if status === 'offline' || pendingCount > 0}
         <span

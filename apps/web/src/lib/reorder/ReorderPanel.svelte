@@ -86,7 +86,7 @@
 
 <div class="flex h-full flex-col">
   <div class="px-4 pt-4 pb-2">
-    <h2 class="font-mono text-[15px]">Réorganisation</h2>
+    <h2 class="font-title text-[15px] font-semibold">Réorganisation</h2>
     <p class="mt-1 text-[11px] text-ink-faint">
       Glissez sections, paragraphes et phrases, ou Alt+↑/↓ sur une carte.
     </p>
@@ -139,7 +139,7 @@
             onclick={() => onfocus({ kind: 'section', id: section.id })}
             onkeydown={(e) => onkeydown(e, { kind: 'section', id: section.id })}
             class={[
-              'min-w-0 flex-1 truncate text-left font-mono text-[12px]',
+              'min-w-0 flex-1 truncate text-left font-title text-[12px] font-medium',
               section.title ? 'text-ink' : 'text-ink-faint italic',
             ]}
             title="Section (Alt+↑/↓ pour déplacer)"

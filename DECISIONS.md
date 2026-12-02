@@ -54,7 +54,7 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Renommage et suppression optimistes** dans la liste, avec retour arrière et message si l'API échoue. La création et la duplication attendent la réponse (il faut l'ID et le contenu du serveur).
 - **Logique de la liste dans une classe à runes** (`essay-list.svelte.ts`), testée sans DOM ; les composants restent minces.
 - **Renommage en place** (Entrée valide, Échap annule, perte du focus valide) ; suppression derrière un `<dialog>` de confirmation.
-- **Polices auto-hébergées** via Fontsource (Inter, Courier Prime) : rien n'est chargé depuis Internet. Icônes Lucide.
+- **Police auto-hébergée** via Fontsource (Inter) : rien n'est chargé depuis Internet. Icônes Lucide.
 - **Page d'essai provisoire en lecture seule**, remplacée par l'éditeur à l'étape suivante.
 
 ## Choix par défaut (étape 4 : éditeur)
@@ -155,7 +155,7 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 
 ## Interface
 
-- **En-tête** : logo agrandi, « Plume », un séparateur, puis le fil d'Ariane ; marque et fil d'Ariane dans la police des titres (Courier Prime), comme les titres de page et de panneau.
+- **En-tête** : logo agrandi, « Plume », un séparateur, puis le fil d'Ariane ; marque et fil d'Ariane dans la police des titres, comme les titres de page et de panneau.
 - **Mise en retrait (Réécriture)** : le reste du texte passe en gris moyen (`ink-muted`) plutôt qu'en gris foncé, pour rester lisible et garder le contexte sous les yeux.
 
-- **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.
+- **Tout en sans-serif** (Inter) : texte, titres (en semi-gras, via le jeton `font-title`) et même le code des notes, qui se distingue par son fond. Logo maison, aucun élément de marque d'essay.app.

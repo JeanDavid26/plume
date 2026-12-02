@@ -1,5 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { Compass } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
   import Logo from './Logo.svelte';
 
@@ -25,5 +27,18 @@
   </nav>
   <div class="flex items-center gap-2">
     {@render actions?.()}
+    <a
+      href={resolve('/guide')}
+      aria-current={page.url.pathname === resolve('/guide') ? 'page' : undefined}
+      title="Guide d’écriture"
+      class={[
+        'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs',
+        page.url.pathname === resolve('/guide')
+          ? 'bg-accent-soft text-accent'
+          : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
+      ]}
+    >
+      <Compass size={14} /> Guide
+    </a>
   </div>
 </header>

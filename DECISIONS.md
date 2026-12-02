@@ -162,3 +162,10 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Mise en retrait (Réécriture)** : le reste du texte passe en gris moyen (`ink-muted`) plutôt qu'en gris foncé, pour rester lisible et garder le contexte sous les yeux.
 
 - **Tout en sans-serif** (Inter) : texte, titres (en semi-gras, via le jeton `font-title`) et même le code des notes, qui se distingue par son fond. Logo maison, aucun élément de marque d'essay.app.
+
+## Choix par défaut (guide d'écriture)
+
+- **Page dédiée `/guide`**, ouverte par un lien de l'en-tête (présent sur toutes les pages), plutôt qu'un panneau dans l'espace d'écriture : la zone d'édition reste réservée au texte.
+- **Contenu repris de `docs/methode.md`**, en données typées (`lib/guide/content.ts`) plutôt qu'en analysant le markdown : les deux se modifient ensemble, la méthode fait référence.
+- **Pas d'exercices** : la méthode s'applique à ses propres textes (principes, étapes, règles, question de sortie). Chaque étape indique le mode de Plume où elle se fait.
+- **Une seule page avec sommaire** (ancres, sommaire fixe sur grand écran) : la méthode se lit d'un bout à l'autre et se consulte par étape.

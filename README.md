@@ -36,18 +36,19 @@ Variables d'environnement optionnelles : voir `.env.example` (à copier en `.env
 
 ## Fonctionnalités et raccourcis
 
-| Mode / action        | Accès                                   | En bref                                                                                            |
-| -------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Liste des essais     | page d'accueil                          | créer, renommer, dupliquer (notes comprises), supprimer                                            |
-| Plan (Outline)       | rail de gauche                          | sections et paragraphes résumés ; glisser-déposer ; Alt+↑/↓ ; Alt+Maj+E replie tout                |
-| Notes                | rail de droite, Alt+Maj+N               | rattachées à l'essai, une section, un paragraphe ou une phrase ; orphelines conservées             |
-| Produce              | Ctrl+Alt+P, sortie par Échap            | plein écran, rien que le texte, compteur discret                                                   |
-| Rewrite              | Ctrl+Alt+W                              | variantes d'une phrase, aperçu dans le paragraphe, choix de la variante active                     |
-| Reorder              | Ctrl+Alt+R                              | phrases, paragraphes et sections : glisser-déposer et Alt+↑/↓                                      |
-| Save for later       | Ctrl+Alt+L (phrase), Ctrl+Alt+Maj+L (§) | le texte part dans une note de l'essai, dans la même transaction que son retrait                   |
-| Export               | menu « Exporter »                       | Markdown (dans le navigateur, hors ligne possible) ou Word via l'API ; variantes actives seulement |
-| Structure du texte   | Ctrl+Entrée ; Entrée dans un titre      | nouvelle section après le paragraphe courant ; passage du titre au texte                           |
-| Afficher les phrases | bouton « Phrases »                      | colore les phrases détectées (vérifier la segmentation)                                            |
+| Mode / action        | Accès                                      | En bref                                                                                            |
+| -------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Liste des essais     | page d'accueil                             | créer, renommer, dupliquer (notes comprises), supprimer                                            |
+| Guide                | lien « Guide » de l'en-tête, page `/guide` | méthode d'écriture : principes, étapes, règles et question de sortie (docs/methode.md)             |
+| Plan (Outline)       | rail de gauche                             | sections et paragraphes résumés ; glisser-déposer ; Alt+↑/↓ ; Alt+Maj+E replie tout                |
+| Notes                | rail de droite, Alt+Maj+N                  | rattachées à l'essai, une section, un paragraphe ou une phrase ; orphelines conservées             |
+| Produce              | Ctrl+Alt+P, sortie par Échap               | plein écran, rien que le texte, compteur discret                                                   |
+| Rewrite              | Ctrl+Alt+W                                 | variantes d'une phrase, aperçu dans le paragraphe, choix de la variante active                     |
+| Reorder              | Ctrl+Alt+R                                 | phrases, paragraphes et sections : glisser-déposer et Alt+↑/↓                                      |
+| Save for later       | Ctrl+Alt+L (phrase), Ctrl+Alt+Maj+L (§)    | le texte part dans une note de l'essai, dans la même transaction que son retrait                   |
+| Export               | menu « Exporter »                          | Markdown (dans le navigateur, hors ligne possible) ou Word via l'API ; variantes actives seulement |
+| Structure du texte   | Ctrl+Entrée ; Entrée dans un titre         | nouvelle section après le paragraphe courant ; passage du titre au texte                           |
+| Afficher les phrases | bouton « Phrases »                         | colore les phrases détectées (vérifier la segmentation)                                            |
 
 **Sauvegarde** : automatique une seconde après la dernière frappe, d'abord dans un brouillon local (IndexedDB) puis vers l'API. Si l'API est injoignable, rien n'est perdu : le brouillon et la file des notes sont renvoyés au retour (last write wins).
 

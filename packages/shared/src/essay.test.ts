@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { applyOps } from './apply-ops.js';
-import { checkEssayInvariants, collectIds, createEssay, toEssaySummary } from './essay.js';
+import {
+  checkEssayInvariants,
+  collectIds,
+  createEssay,
+  duplicateEssay,
+  paragraphText,
+  toEssaySummary,
+} from './essay.js';
 import { textToRuns } from './runs.js';
 import { sequentialIds } from './test-utils.js';
 
@@ -54,5 +61,64 @@ describe('essay', () => {
       'variante active vr_absent001 absente de st_aaaa0001',
       'phrase st_aaaa0001 en double',
     ]);
+  });
+});
+
+describe('duplicateEssay', () => {
+  it('copie le contenu en régénérant tous les IDs', () => {
+    const source = applyOps(
+      createEssay({ id: 'es_test0000', title: 'Essai', now, newId: sequentialIds() }),
+      [
+        {
+          type: 'setParagraph',
+          paragraphId: 'pg_test0002',
+          sentences: [
+            { id: 'st_aaaa0001', runs: textToRuns('Le chat dort. ') },
+            { id: 'st_bbbb0001', runs: textToRuns('Le chien court.') },
+          ],
+        },
+        {
+          type: 'addVariant',
+          sentenceId: 'st_aaaa0001',
+          variant: { id: 'vr_alt00001', runs: textToRuns('Le chat somnole. '), createdAt: now },
+        },
+        { type: 'activateVariant', sentenceId: 'st_aaaa0001', variantId: 'vr_alt00001' },
+      ],
+      now,
+    );
+
+    const later = '2026-12-03T08:00:00.000Z';
+    const ids = sequentialIds();
+    const { essay: copy, idMap } = duplicateEssay(source, {
+      id: 'es_copy0001',
+      title: 'Essai (copie)',
+      now: later,
+      newId: (kind) => ids(kind).replace('test', 'copy'),
+    });
+
+    expect(copy.id).toBe('es_copy0001');
+    expect(copy.title).toBe('Essai (copie)');
+    expect(copy.createdAt).toBe(later);
+    expect(checkEssayInvariants(copy)).toEqual([]);
+    expect(paragraphText(copy.sections[0]!.paragraphs[0]!)).toBe(
+      'Le chat somnole. Le chien court.',
+    );
+
+    // Aucun ID partagé avec la source
+    const sourceIds = collectIds(source);
+    const copyIds = collectIds(copy);
+    for (const kind of ['sections', 'paragraphs', 'sentences'] as const) {
+      for (const id of copyIds[kind]) expect(sourceIds[kind].has(id)).toBe(false);
+    }
+
+    // Variantes : la première suit la règle de dérivation, la variante active est conservée
+    const s = copy.sections[0]!.paragraphs[0]!.sentences[0]!;
+    expect(s.variants[0]!.id).toBe(`vr_${s.id.slice(3)}`);
+    expect(s.activeVariantId).toBe(s.variants[1]!.id);
+    expect(s.activeVariantId).not.toBe('vr_alt00001');
+
+    expect(idMap.get('es_test0000')).toBe('es_copy0001');
+    expect(idMap.get('st_aaaa0001')).toBe(s.id);
+    expect(idMap.size).toBe(1 + 1 + 1 + 2);
   });
 });

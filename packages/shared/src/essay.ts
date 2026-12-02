@@ -109,3 +109,57 @@ export function checkEssayInvariants(essay: Essay): string[] {
   }
   return issues;
 }
+
+/**
+ * Copie un essai en régénérant tous ses IDs (sections, paragraphes, phrases, variantes).
+ * `idMap` associe chaque ancien ID (essai compris) au nouveau, pour remapper les cibles des notes.
+ */
+export function duplicateEssay(
+  essay: Essay,
+  params: { id: string; title: string; now: string; newId: IdGenerator },
+): { essay: Essay; idMap: Map<string, string> } {
+  const idMap = new Map<string, string>([[essay.id, params.id]]);
+  const remap = (oldId: string, kind: 'section' | 'paragraph' | 'sentence') => {
+    const id = params.newId(kind);
+    idMap.set(oldId, id);
+    return id;
+  };
+
+  const sections = essay.sections.map((section) => ({
+    id: remap(section.id, 'section'),
+    title: section.title,
+    paragraphs: section.paragraphs.map((paragraph) => ({
+      id: remap(paragraph.id, 'paragraph'),
+      sentences: paragraph.sentences.map((sentence) => {
+        const sentenceId = remap(sentence.id, 'sentence');
+        const variantIds = new Map<string, string>();
+        const variants = sentence.variants.map((variant) => {
+          // La première variante garde son ID dérivé de celui de la phrase
+          const id =
+            variant.id === firstVariantId(sentence.id)
+              ? firstVariantId(sentenceId)
+              : params.newId('variant');
+          variantIds.set(variant.id, id);
+          return { ...structuredClone(variant), id };
+        });
+        return {
+          id: sentenceId,
+          activeVariantId: variantIds.get(sentence.activeVariantId) ?? variants[0]!.id,
+          variants,
+        };
+      }),
+    })),
+  }));
+
+  return {
+    essay: {
+      id: params.id,
+      ownerId: essay.ownerId,
+      title: params.title,
+      sections,
+      createdAt: params.now,
+      updatedAt: params.now,
+    },
+    idMap,
+  };
+}

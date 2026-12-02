@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import { configureApp } from './app.setup';
 import { loadConfig } from './config';
 
 async function bootstrap() {
@@ -10,8 +12,9 @@ async function bootstrap() {
   } catch {
     // pas de .env : on garde les valeurs par défaut
   }
-  const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix('api');
-  await app.listen(loadConfig().port);
+  const config = loadConfig();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config.mongoUri));
+  configureApp(app);
+  await app.listen(config.port);
 }
 void bootstrap();

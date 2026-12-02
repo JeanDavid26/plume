@@ -36,6 +36,17 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **`applyOps` ignore une opération qui vise un élément absent** au lieu de faire échouer le lot (cohérent avec le last-write-wins et le rejeu de la file hors ligne).
 - **`structuredClone` et `crypto` déclarés à la main** dans `packages/shared` (`runtime.d.ts`) : le code partagé n'accède ainsi ni aux API Node ni aux API DOM.
 
+## Choix par défaut (étape 2 : API essays)
+
+- **Réseau ciblé, écriture complète** : le client n'envoie que les paragraphes modifiés, mais le serveur relit l'essai, applique `applyOps` et réécrit le document entier dans une transaction. Un essai pèse quelques centaines de Ko au plus, et cette approche garantit des invariants vérifiés (IDs uniques, schéma Zod) à chaque écriture. Un lot incohérent est refusé en 422 et rien n'est écrit, notes comprises.
+- **Réponse de `/ops` minimale** (`updatedAt`, `wordCount`) : le client garde son propre état.
+- **Opérations idempotentes pour le rejeu hors ligne** : `POST /essays` avec un ID existant renvoie l'essai existant (200 au lieu de 201) ; `DELETE` renvoie 204 même si l'essai n'existe plus ; les notes « save for later » sont des upserts par ID.
+- **`wordCount` dénormalisé** dans le document à chaque écriture, pour lister les essais sans charger leur contenu.
+- **Dates en `Date` en base** (tri, index) et en ISO 8601 dans les DTO. Les dates des variantes restent des chaînes ISO, embarquées.
+- **Module `notes` sans contrôleur pour l'instant** : son service sert déjà à `essays` (save for later, suppression, duplication). Le contrôleur REST arrive avec la feature Notes.
+- **La copie d'un essai copie aussi ses notes** avec de nouveaux IDs et des cibles remappées ; le titre devient « Titre (copie) ».
+- **Tests d'intégration sur `mongodb-memory-server` en replica set** : `pnpm test` ne dépend pas de Docker. Le binaire `mongod` est téléchargé une fois, au premier lancement des tests.
+
 ## Interface
 
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

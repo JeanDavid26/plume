@@ -1,9 +1,15 @@
-import { Module } from '@nestjs/common';
+import { Module, type DynamicModule } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { loadConfig } from './config';
+import { EssaysModule } from './essays/essays.module';
 import { HealthModule } from './health/health.module';
+import { NotesModule } from './notes/notes.module';
 
-@Module({
-  imports: [MongooseModule.forRoot(loadConfig().mongoUri), HealthModule],
-})
-export class AppModule {}
+@Module({})
+export class AppModule {
+  static forRoot(mongoUri: string): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [MongooseModule.forRoot(mongoUri), HealthModule, EssaysModule, NotesModule],
+    };
+  }
+}

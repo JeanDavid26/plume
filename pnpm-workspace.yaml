@@ -6,3 +6,5 @@ packages:
 # son script d'installation n'est pas nécessaire.
 allowBuilds:
   '@parcel/watcher': false
+  # Le binaire mongod est téléchargé au premier lancement des tests, pas à l'installation.
+  mongodb-memory-server: false

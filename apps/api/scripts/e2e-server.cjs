@@ -17,6 +17,9 @@ async function main() {
   // Collections et index créés avant la première transaction
   await Promise.all(Object.values(connection.models).map((model) => model.init()));
   const port = Number(process.env.API_PORT ?? 3100);
+  // Relectures : faux `claude` (aucun appel à Claude en test), qui passe par le vrai serveur MCP
+  process.env.PLUME_API_URL ??= `http://127.0.0.1:${port}/api`;
+  process.env.PLUME_CLAUDE_BIN ??= require('node:path').join(__dirname, 'fake-claude.cjs');
   await app.listen(port);
   console.log(`API e2e prête sur le port ${port}`);
 

@@ -148,3 +148,24 @@ body {
 .essay-prose .variant-preview {
   @apply rounded-sm bg-accent-soft text-ink;
 }
+
+/* ---------- Indices de l'aide à l'écriture ---------- */
+
+/* Niveau 1 : quelque chose à revoir dans la phrase */
+.essay-prose .hint-sentence {
+  text-decoration: underline dotted color-mix(in srgb, var(--color-amber-400) 70%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* Niveau 2 et plus : le passage exact */
+.essay-prose .hint-quote {
+  text-decoration: underline wavy var(--color-amber-400);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.essay-prose .hint-sentence.is-active,
+.essay-prose .hint-quote.is-active {
+  @apply rounded-sm bg-amber-400/15;
+}

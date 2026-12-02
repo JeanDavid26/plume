@@ -1,0 +1,26 @@
+{
+  "name": "@plume/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Serveur MCP de Plume : donne à Claude Code la lecture d'une section et l'ajout d'indices, rien d'autre.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@plume/shared": "workspace:*",
+    "zod": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

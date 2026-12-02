@@ -15,6 +15,7 @@ export function testIds() {
     variant: 'vr',
     note: 'nt',
     mistake: 'er',
+    hint: 'hn',
   };
   let n = 0;
   return (kind: IdKind) => `${prefix[kind]}_gen${String(++n).padStart(5, '0')}`;

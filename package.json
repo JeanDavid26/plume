@@ -8,16 +8,17 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm db:up && pnpm build:shared && pnpm --parallel --filter @plume/shared --filter @plume/api --filter @plume/web dev",
+    "dev": "pnpm db:up && pnpm build:shared && pnpm build:mcp && pnpm --parallel --filter @plume/shared --filter @plume/api --filter @plume/web dev",
     "db:up": "docker compose up -d --wait mongo",
     "db:down": "docker compose down",
     "build": "pnpm -r build",
     "build:shared": "pnpm --filter @plume/shared build",
-    "test": "pnpm build:shared && pnpm -r test",
-    "test:e2e": "pnpm build:shared && pnpm --filter @plume/web test:e2e",
+    "test": "pnpm build:shared && pnpm build:mcp && pnpm -r test",
+    "test:e2e": "pnpm build:shared && pnpm build:mcp && pnpm --filter @plume/web test:e2e",
     "typecheck": "pnpm build:shared && pnpm -r typecheck",
     "lint": "eslint . && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build:mcp": "pnpm --filter @plume/mcp build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

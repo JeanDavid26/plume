@@ -1,0 +1,85 @@
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { Model } from 'mongoose';
+import { newId, sentenceText, type EssayStage, type Review } from '@plume/shared';
+import { essayFromDoc } from '../essays/essay.mapper';
+import { ESSAY_MODEL, type EssayDoc } from '../essays/essay.schema';
+import { HintsService } from '../hints/hints.service';
+
+/** Lance une relecture et rend la main quand elle est finie (les indices passent par l'API). */
+export type ReviewRunner = (job: {
+  essayId: string;
+  sectionId: string;
+  stage: EssayStage;
+}) => Promise<void>;
+export const REVIEW_RUNNER = Symbol('REVIEW_RUNNER');
+
+/**
+ * Relectures en cours ou récentes, gardées en mémoire : c'est un suivi de tâche, pas une
+ * donnée (les indices, eux, sont enregistrés). Une seule relecture à la fois par essai.
+ */
+@Injectable()
+export class ReviewsService {
+  private readonly logger = new Logger(ReviewsService.name);
+  private readonly reviews = new Map<string, Review>();
+
+  constructor(
+    @InjectModel(ESSAY_MODEL) private readonly essayModel: Model<EssayDoc>,
+    private readonly hints: HintsService,
+    @Inject(REVIEW_RUNNER) private readonly runner: ReviewRunner,
+  ) {}
+
+  async start(essayId: string, sectionId: string): Promise<Review> {
+    const doc = await this.essayModel.findById(essayId).lean();
+    if (!doc) throw new NotFoundException(`Essai ${essayId} introuvable`);
+    const essay = essayFromDoc(doc);
+    const section = essay.sections.find((s) => s.id === sectionId);
+    if (!section) throw new NotFoundException(`Section ${sectionId} introuvable`);
+    const hasText = section.paragraphs.some((p) => p.sentences.some((s) => sentenceText(s).trim()));
+    if (!hasText) throw new UnprocessableEntityException('Cette section est vide : rien à relire.');
+    if ([...this.reviews.values()].some((r) => r.essayId === essayId && r.status === 'running')) {
+      throw new ConflictException('Une relecture de cet essai est déjà en cours.');
+    }
+
+    const startedAt = new Date();
+    const review: Review = {
+      id: newId('hint').replace(/^hn_/, 'rv_'),
+      essayId,
+      sectionId,
+      status: 'running',
+      hintCount: 0,
+      startedAt: startedAt.toISOString(),
+    };
+    this.reviews.set(review.id, review);
+    void this.run(review, essay.stage, startedAt);
+    return review;
+  }
+
+  get(id: string): Review {
+    const review = this.reviews.get(id);
+    if (!review) throw new NotFoundException(`Relecture ${id} introuvable`);
+    return review;
+  }
+
+  private async run(review: Review, stage: EssayStage, startedAt: Date): Promise<void> {
+    let next: Review;
+    try {
+      await this.runner({ essayId: review.essayId, sectionId: review.sectionId, stage });
+      next = { ...review, status: 'done' };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Relecture ${review.id} : ${message}`);
+      next = { ...review, status: 'failed', error: message };
+    }
+    next.hintCount = await this.hints.countSince(review.essayId, startedAt);
+    next.finishedAt = new Date().toISOString();
+    this.reviews.set(review.id, next);
+  }
+}

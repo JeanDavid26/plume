@@ -23,6 +23,7 @@ import {
   type UpdateEssayRequest,
 } from '@plume/shared';
 import { toIso } from '../common/dates';
+import { HintsService } from '../hints/hints.service';
 import { NotesService } from '../notes/notes.service';
 import { essayToDocx } from './essay-docx';
 import { essayFromDoc, essayToDoc } from './essay.mapper';
@@ -45,6 +46,7 @@ export class EssaysService {
     @InjectModel(ESSAY_MODEL) private readonly essayModel: Model<EssayDoc>,
     @InjectConnection() private readonly connection: Connection,
     private readonly notes: NotesService,
+    private readonly hints: HintsService,
   ) {}
 
   async list(): Promise<EssaySummary[]> {
@@ -99,6 +101,7 @@ export class EssaysService {
     await this.inTransaction(async (session) => {
       await this.essayModel.deleteOne({ _id: id }, { session });
       await this.notes.deleteByEssay(id, session);
+      await this.hints.deleteByEssay(id, session);
     });
   }
 

@@ -2,7 +2,9 @@ import { Module, type DynamicModule } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { EssaysModule } from './essays/essays.module';
 import { HealthModule } from './health/health.module';
+import { HintsModule } from './hints/hints.module';
 import { MistakesModule } from './mistakes/mistakes.module';
+import { ReviewsModule } from './reviews/reviews.module';
 import { NotesModule } from './notes/notes.module';
 
 @Module({})
@@ -16,6 +18,8 @@ export class AppModule {
         EssaysModule,
         NotesModule,
         MistakesModule,
+        HintsModule,
+        ReviewsModule,
       ],
     };
   }

@@ -2,6 +2,7 @@ export * from './apply-ops.js';
 export * from './essay.js';
 export * from './ids.js';
 export * from './mistakes.js';
+export * from './hints.js';
 export * from './owner.js';
 export * from './reconcile.js';
 export * from './runs.js';

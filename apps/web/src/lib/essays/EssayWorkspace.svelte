@@ -2,7 +2,7 @@
   import { onDestroy, tick } from 'svelte';
   import { resolve } from '$app/paths';
   import { goto } from '$app/navigation';
-  import { Highlighter } from '@lucide/svelte';
+  import { Highlighter, LoaderCircle, Sparkles } from '@lucide/svelte';
   import type { Editor } from '@tiptap/core';
   import { TextSelection } from '@tiptap/pm/state';
   import { countWords, newId } from '@plume/shared';
@@ -37,7 +37,10 @@
   import { describeError } from '#lib/essays/essay-list.svelte.js';
   import { runsForActivation, SentenceVariants } from '#lib/variants/variants.svelte.js';
   import type { VariantSets } from '#lib/sync/drafts.js';
-  import SideRail from '#lib/components/SideRail.svelte';
+  import SideRail, { type SidePanel } from '#lib/components/SideRail.svelte';
+  import { EssayHints } from '#lib/hints/essay-hints.svelte.js';
+  import HintsPanel from '#lib/hints/HintsPanel.svelte';
+  import { hintsKey } from '#lib/editor/plugins/hints.js';
   import MistakeDialog from '#lib/carnet/MistakeDialog.svelte';
   import StageControl from '#lib/essays/StageControl.svelte';
   import type { MistakeInput } from '#lib/carnet/carnet.svelte.js';
@@ -62,6 +65,7 @@
     textToRuns,
     type EssayOp,
     type EssayStage,
+    type HintView,
     type Note,
     type NoteTarget,
     type NoteTargetKind,
@@ -96,7 +100,8 @@
   /** Incrémenté à chaque modification du document : les vues dérivées se recalculent. */
   let docVersion = $state(0);
   let panel = $state<Mode | null>('outline');
-  let notesOpen = $state(false);
+  /** Panneau de droite : notes ou indices, un seul à la fois. */
+  let side = $state<SidePanel | null>(null);
   let editingNoteId = $state<string | null>(null);
   let context = $state<CursorContext>(EMPTY_CONTEXT);
 
@@ -144,7 +149,7 @@
     const target: NoteTarget = { kind, id: targetId };
     const excerpt = liveText(target);
     const note = notes.create(excerpt === undefined ? target : { ...target, excerpt });
-    notesOpen = true;
+    side = 'notes';
     editingNoteId = note.id;
   }
 
@@ -320,7 +325,7 @@
       target.kind === 'sentence'
         ? 'Phrase mise de côté dans les notes'
         : 'Paragraphe mis de côté dans les notes',
-      { label: 'Afficher', run: () => (notesOpen = true) },
+      { label: 'Afficher', run: () => (side = 'notes') },
     );
   }
 
@@ -360,6 +365,62 @@
     } finally {
       exporting = false;
     }
+  }
+
+  // ---------- Relecture par Claude Code : indices, sans réécriture ----------
+
+  // svelte-ignore state_referenced_locally
+  const hints = new EssayHints(essayId, createApi());
+  void hints.load();
+  let activeHintId = $state<string | null>(null);
+
+  /** Indices ouverts dans l'ordre du texte. */
+  const orderedHints = $derived.by(() => {
+    void docVersion;
+    if (!editor) return hints.open;
+    const state = editor.state;
+    const position = (id: string) => sentenceRange(state, id)?.from ?? Infinity;
+    return [...hints.open].sort((a, b) => position(a.sentenceId) - position(b.sentenceId));
+  });
+
+  const sectionLabel = $derived.by(() => {
+    if (!context.sectionId) return null;
+    const section = outline.find((s) => s.id === context.sectionId);
+    return section ? section.title.trim() || 'Section sans titre' : null;
+  });
+
+  // Soulignement dans le texte (rien en Produce : on ne corrige pas pendant le jet)
+  $effect(() => {
+    if (!editor) return;
+    const marks = produce
+      ? []
+      : hints.open.map(({ id, sentenceId, quote, level }) => ({ id, sentenceId, quote, level }));
+    editor.view.dispatch(
+      editor.state.tr.setMeta(hintsKey, { hints: marks, activeId: activeHintId }),
+    );
+  });
+
+  /** Relit la section sous le curseur, sur la dernière version enregistrée du texte. */
+  async function reviewSection() {
+    const sectionId = context.sectionId;
+    if (!sectionId || hints.reviewing) return;
+    side = 'hints';
+    await sync.flush();
+    if (sync.status !== 'saved') {
+      hints.error = 'Enregistrement impossible : relecture annulée.';
+      return;
+    }
+    await hints.startReview(sectionId);
+  }
+
+  function hintToCarnet(hint: HintView) {
+    mistakeInitial = {
+      category: hint.category,
+      example: hint.quote,
+      rule: hint.explanation,
+      essayId,
+    };
+    mistakeOpen = true;
   }
 
   // ---------- Étape de la méthode ----------
@@ -577,6 +638,7 @@
   }
 
   onDestroy(() => {
+    hints.dispose();
     flushNow();
     sync.dispose();
     void notes.flush().finally(() => notes.dispose());
@@ -622,6 +684,19 @@
           ]}
         >
           <Highlighter size={14} /> Phrases
+        </button>
+        <button
+          type="button"
+          onclick={reviewSection}
+          disabled={hints.reviewing || !context.sectionId}
+          title="Relire la section sous le curseur avec Claude Code (indices, sans réécriture)"
+          class="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-50 disabled:hover:bg-transparent"
+        >
+          {#if hints.reviewing}
+            <LoaderCircle size={14} class="animate-spin" /> Relecture…
+          {:else}
+            <Sparkles size={14} /> Relire
+          {/if}
         </button>
       {/snippet}
     </AppHeader>
@@ -702,7 +777,7 @@
         </div>
       </div>
     </main>
-    {#if !produce && notesOpen}
+    {#if !produce && side === 'notes'}
       <aside
         class="my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
         aria-label="Notes"
@@ -721,15 +796,38 @@
           onremove={(id) => notes.remove(id)}
           onhover={highlight}
           ongoto={focusBlock}
-          onclose={() => (notesOpen = false)}
+          onclose={() => (side = null)}
+        />
+      </aside>
+    {/if}
+    {#if !produce && side === 'hints'}
+      <aside
+        class="my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
+        aria-label="Indices"
+      >
+        <HintsPanel
+          hints={orderedHints}
+          reviewing={hints.reviewing}
+          error={hints.error}
+          {sectionLabel}
+          onreview={reviewSection}
+          onreveal={(id) => hints.reveal(id)}
+          onfixed={(id) => hints.setStatus(id, 'fixed')}
+          ondismiss={(id) => hints.setStatus(id, 'dismissed')}
+          oncarnet={hintToCarnet}
+          onhover={(id) => (activeHintId = id)}
+          ongoto={selectSentence}
+          ondismisserror={() => hints.dismissError()}
+          onclose={() => (side = null)}
         />
       </aside>
     {/if}
     {#if !produce}
       <SideRail
-        {notesOpen}
+        open={side}
         notesCount={notes.notes.length}
-        ontoggle={() => (notesOpen = !notesOpen)}
+        hintsCount={hints.open.length}
+        ontoggle={(panel) => (side = side === panel ? null : panel)}
       />
     {/if}
   </div>

@@ -11,6 +11,7 @@ export function sequentialIds() {
     variant: 'vr',
     note: 'nt',
     mistake: 'er',
+    hint: 'hn',
   };
   return (kind: IdKind) => `${prefix[kind]}_test${String(++n).padStart(4, '0')}`;
 }

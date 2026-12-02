@@ -6,16 +6,19 @@
   let { breadcrumb, actions }: { breadcrumb?: Snippet; actions?: Snippet } = $props();
 </script>
 
-<header class="flex h-11 shrink-0 items-center gap-3 border-b border-line bg-chrome px-3">
+<!-- Marque et fil d'Ariane dans la police des titres, comme les titres de page et de panneau -->
+<header class="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-chrome px-3">
   <a
     href={resolve('/')}
-    class="flex items-center gap-2 rounded"
+    class="flex items-center gap-2.5 rounded"
     aria-label="Plume, liste des essais"
   >
-    <Logo />
+    <Logo size={30} />
+    <span class="font-mono text-[17px] tracking-tight text-ink">Plume</span>
   </a>
+  <span class="font-mono text-lg text-ink-faint" aria-hidden="true">|</span>
   <nav
-    class="flex min-w-0 flex-1 items-center gap-2 text-sm text-ink-muted"
+    class="flex min-w-0 flex-1 items-center gap-2 font-mono text-sm text-ink-muted"
     aria-label="Fil d’Ariane"
   >
     {@render breadcrumb?.()}

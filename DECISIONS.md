@@ -155,4 +155,7 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 
 ## Interface
 
+- **En-tête** : logo agrandi, « Plume », un séparateur, puis le fil d'Ariane ; marque et fil d'Ariane dans la police des titres (Courier Prime), comme les titres de page et de panneau.
+- **Mise en retrait (Réécriture)** : le reste du texte passe en gris moyen (`ink-muted`) plutôt qu'en gris foncé, pour rester lisible et garder le contexte sous les yeux.
+
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

@@ -127,11 +127,12 @@ body {
 }
 
 /* Mode Réécriture : le reste du texte en retrait, la phrase travaillée en avant */
+/* Assez clair pour rester lisible : on garde le contexte sous les yeux */
 .essay-prose.rewrite-focus {
-  @apply text-ink-faint;
+  @apply text-ink-muted;
 }
 .essay-prose.rewrite-focus .section-title {
-  @apply text-ink-faint;
+  @apply text-ink-muted;
 }
 .essay-prose .is-current-sentence {
   @apply text-ink;

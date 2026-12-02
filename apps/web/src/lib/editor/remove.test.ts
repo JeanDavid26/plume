@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { undo } from '@tiptap/pm/history';
 import { paragraphsOf } from './doc-utils.js';
-import { runsToMarkdown } from './markdown-export.js';
 import { removeSentence } from './sentence-move.js';
 import { removeParagraph } from './structure.js';
 import { content, createTestState } from './testing/editor-state.js';
@@ -62,19 +61,5 @@ describe('removeParagraph', () => {
     expect(paragraphsOf(t.state.doc)[1]!.id).toMatch(/^pg_gen/);
     t.state.doc.check();
     expect(t.run(removeParagraph('pg_inconnu001', t.newId))).toBe(false);
-  });
-});
-
-describe('runsToMarkdown', () => {
-  it('convertit gras et italique, garde le souligné en texte simple', () => {
-    expect(
-      runsToMarkdown([
-        { text: 'Un ', marks: [] },
-        { text: 'mot fort ', marks: ['bold'] },
-        { text: 'et', marks: ['italic'] },
-        { text: ' souligné', marks: ['underline'] },
-        { text: ' tout', marks: ['bold', 'italic'] },
-      ]),
-    ).toBe('Un **mot fort** *et* souligné ***tout***');
   });
 });

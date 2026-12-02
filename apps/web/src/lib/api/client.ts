@@ -87,3 +87,21 @@ export function createApi(fetchFn: Fetch = fetch) {
 }
 
 export type Api = ReturnType<typeof createApi>;
+
+/** Télécharge l'export d'un essai produit par l'API (Word, Markdown). */
+export async function fetchExport(
+  essayId: string,
+  format: 'md' | 'docx',
+  fetchFn: Fetch = fetch,
+): Promise<{ blob: Blob; fileName: string }> {
+  let res: Response;
+  try {
+    res = await fetchFn(`/api/essays/${essayId}/export?format=${format}`);
+  } catch (cause) {
+    throw new ApiError(0, 'API injoignable', cause);
+  }
+  if (!res.ok) throw new ApiError(res.status, `Export impossible (erreur ${res.status})`);
+  const disposition = res.headers.get('content-disposition') ?? '';
+  const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `essai.${format}`;
+  return { blob: await res.blob(), fileName };
+}

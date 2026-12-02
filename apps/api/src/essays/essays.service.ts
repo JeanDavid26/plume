@@ -12,6 +12,9 @@ import {
   createEssay,
   duplicateEssay,
   Essay,
+  essayToMarkdown,
+  exportableFromEssay,
+  exportFileName,
   newId,
   OWNER_ID,
   type EssayOp,
@@ -20,8 +23,15 @@ import {
 } from '@plume/shared';
 import { toIso } from '../common/dates';
 import { NotesService } from '../notes/notes.service';
+import { essayToDocx } from './essay-docx';
 import { essayFromDoc, essayToDoc } from './essay.mapper';
 import { ESSAY_MODEL, type EssayDoc } from './essay.schema';
+
+export interface ExportedFile {
+  fileName: string;
+  contentType: string;
+  body: Buffer;
+}
 
 export interface ApplyOpsResult {
   updatedAt: string;
@@ -144,6 +154,24 @@ export class EssaysService {
       await this.notes.upsertMany(notes, session);
       return { updatedAt: next.updatedAt, wordCount: doc.wordCount };
     });
+  }
+
+  /** Export de l'essai enregistré (variantes actives seulement). */
+  async export(id: string, format: 'md' | 'docx'): Promise<ExportedFile> {
+    const essay = essayFromDoc(await this.findDoc(id));
+    const exportable = exportableFromEssay(essay);
+    if (format === 'md') {
+      return {
+        fileName: exportFileName(essay.title, 'md'),
+        contentType: 'text/markdown; charset=utf-8',
+        body: Buffer.from(essayToMarkdown(exportable), 'utf8'),
+      };
+    }
+    return {
+      fileName: exportFileName(essay.title, 'docx'),
+      contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      body: await essayToDocx(exportable),
+    };
   }
 
   private async findDoc(id: string, session?: ClientSession): Promise<EssayDoc> {

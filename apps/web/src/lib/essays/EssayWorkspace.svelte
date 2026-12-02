@@ -28,9 +28,12 @@
   import { applyReorder, type ReorderTarget } from '#lib/reorder/moves.js';
   import { removeSentence } from '#lib/editor/sentence-move.js';
   import { removeParagraph } from '#lib/editor/structure.js';
-  import { runsToMarkdown } from '#lib/editor/markdown-export.js';
   import { paragraphRuns } from '#lib/editor/doc-utils.js';
   import Toast from '#lib/components/Toast.svelte';
+  import ExportMenu from '#lib/components/ExportMenu.svelte';
+  import { ApiError, fetchExport } from '#lib/api/client.js';
+  import { saveBlob } from '#lib/download.js';
+  import { describeError } from '#lib/essays/essay-list.svelte.js';
   import { runsForActivation, SentenceVariants } from '#lib/variants/variants.svelte.js';
   import type { VariantSets } from '#lib/sync/drafts.js';
   import SideRail from '#lib/components/SideRail.svelte';
@@ -48,6 +51,9 @@
     isOrphanTarget,
     newId as makeId,
     OWNER_ID,
+    essayToMarkdown,
+    exportFileName,
+    runsToMarkdown,
     runsToText,
     textToRuns,
     type EssayOp,
@@ -302,6 +308,44 @@
         : 'Paragraphe mis de côté dans les notes';
   }
 
+  // ---------- Export (variantes actives seulement) ----------
+
+  let exporting = $state(false);
+
+  /**
+   * Markdown : produit dans le navigateur à partir du texte affiché (toujours à jour, et
+   * possible hors ligne). Word : produit par l'API, après un enregistrement immédiat pour
+   * qu'elle ait la dernière version.
+   */
+  async function exportEssay(format: 'md' | 'docx') {
+    if (!editor || exporting) return;
+    exporting = true;
+    try {
+      if (format === 'md') {
+        const content = readContent();
+        const markdown = essayToMarkdown({ title: data.title, sections: content.sections });
+        saveBlob(
+          new Blob([markdown], { type: 'text/markdown;charset=utf-8' }),
+          exportFileName(data.title, 'md'),
+        );
+      } else {
+        await sync.flush();
+        if (sync.status !== 'saved')
+          throw new Error('Enregistrement impossible : export Word annulé.');
+        const { blob, fileName } = await fetchExport(essayId, 'docx');
+        saveBlob(blob, fileName);
+      }
+    } catch (error) {
+      const reason =
+        error instanceof ApiError || !(error instanceof Error)
+          ? describeError(error)
+          : error.message;
+      toast = `Export impossible : ${reason}`;
+    } finally {
+      exporting = false;
+    }
+  }
+
   // ---------- Mode Produce : rédaction plein écran, sans distraction ----------
 
   let produce = $state(false);
@@ -492,6 +536,7 @@
       {/snippet}
       {#snippet actions()}
         <SaveIndicator status={sync.status} errorMessage={sync.errorMessage} />
+        <ExportMenu busy={exporting} onexport={exportEssay} />
         <button
           type="button"
           aria-pressed={showSentences}

@@ -144,6 +144,15 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Message de confirmation** de 4 s avec un lien « Afficher » qui ouvre les notes (sans lien en mode Produce, qui n'a pas de panneau).
 - **Pas de « remettre dans le texte »** depuis une note pour l'instant : on copie-colle son contenu.
 
+## Choix par défaut (étape 12 : Export)
+
+- **Variantes actives seulement**, comme demandé : le serveur part de l'essai enregistré (`exportableFromEssay`), le client du texte de l'éditeur (qui contient la variante active).
+- **Markdown produit dans le navigateur** à partir du texte affiché : toujours à jour, sans attendre la sauvegarde, et possible hors ligne. La même fonction partagée (`essayToMarkdown`) sert à l'API (`GET /essays/:id/export?format=md`).
+- **Word produit par l'API** (bibliothèque `docx`, qui n'est pas embarquée dans le front) après un enregistrement immédiat ; si l'enregistrement échoue (API injoignable), l'export est annulé avec un message plutôt que de produire un document périmé.
+- **Mise en forme** : titre de l'essai (style Titre), titres de section (Titre 1), paragraphes avec gras, italique et souligné. Les sections sans titre n'ont pas de titre ; les paragraphes vides sont ignorés.
+- **Markdown** : `#` pour le titre, `##` pour les sections ; gras et italique ; le souligné n'a pas d'équivalent et reste du texte simple. Le markdown présent dans le texte (`*`, `_`, `#` en début de paragraphe…) est échappé pour être reproduit tel quel. La même conversion sert aux notes « save for later ».
+- **Nom de fichier** tiré du titre (sans accents ni ponctuation), « essai » par défaut.
+
 ## Interface
 
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

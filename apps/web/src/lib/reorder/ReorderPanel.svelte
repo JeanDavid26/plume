@@ -87,7 +87,7 @@
 <div class="flex h-full flex-col">
   <div class="px-4 pt-4 pb-2">
     <h2 class="font-mono text-[15px]">Réorganisation</h2>
-    <p class="text-ink-faint mt-1 text-[11px]">
+    <p class="mt-1 text-[11px] text-ink-faint">
       Glissez sections, paragraphes et phrases, ou Alt+↑/↓ sur une carte.
     </p>
   </div>
@@ -130,7 +130,7 @@
           onmouseenter={() => !dragging && onhover({ kind: 'section', id: section.id })}
           onmouseleave={() => onhover(null)}
         >
-          <span class="text-ink-faint cursor-grab" aria-hidden="true">
+          <span class="cursor-grab text-ink-faint" aria-hidden="true">
             <GripVertical size={13} />
           </span>
           <button
@@ -165,13 +165,13 @@
                 )}
               ondrop={drop}
               class={[
-                'border-line bg-surface-raised rounded-md border p-1 transition-opacity',
+                'rounded-md border border-line bg-surface-raised p-1 transition-opacity',
                 isDragged(paragraph.id) && 'border-reorder opacity-40',
                 hintClass('paragraph', paragraph.id),
               ]}
             >
               <div
-                class="text-ink-faint flex items-center gap-1 px-1 text-[10px] tracking-wide uppercase"
+                class="flex items-center gap-1 px-1 text-[10px] tracking-wide text-ink-faint uppercase"
                 role="presentation"
                 onmouseenter={() => !dragging && onhover({ kind: 'paragraph', id: paragraph.id })}
                 onmouseleave={() => onhover(null)}
@@ -182,7 +182,7 @@
                   data-card={paragraph.id}
                   onclick={() => onfocus({ kind: 'paragraph', id: paragraph.id })}
                   onkeydown={(e) => onkeydown(e, { kind: 'paragraph', id: paragraph.id })}
-                  class="hover:text-ink flex-1 py-0.5 text-left"
+                  class="flex-1 py-0.5 text-left hover:text-ink"
                   title="Paragraphe (Alt+↑/↓ pour déplacer)"
                 >
                   Paragraphe {index + 1}
@@ -193,14 +193,14 @@
                     aria-label="Mettre le paragraphe de côté"
                     title="Mettre le paragraphe de côté dans une note"
                     onclick={() => onsaveforlater({ kind: 'paragraph', id: paragraph.id })}
-                    class="hover:text-ink grid size-5 place-items-center rounded"
+                    class="grid size-5 place-items-center rounded hover:text-ink"
                   >
                     <Archive size={11} />
                   </button>
                 {/if}
               </div>
               {#if paragraph.sentences.length === 0}
-                <p class="text-ink-faint px-2 py-1 text-xs italic">Paragraphe vide</p>
+                <p class="px-2 py-1 text-xs text-ink-faint italic">Paragraphe vide</p>
               {:else}
                 <ol class="space-y-0.5">
                   {#each paragraph.sentences as sentence (sentence.id)}
@@ -220,7 +220,7 @@
                         !dragging && onhover({ kind: 'sentence', id: sentence.id })}
                       onmouseleave={() => onhover(null)}
                       class={[
-                        'group/sentence hover:border-reorder hover:bg-surface-hover relative rounded border-l-2 border-transparent',
+                        'group/sentence relative rounded border-l-2 border-transparent hover:border-reorder hover:bg-surface-hover',
                         isDragged(sentence.id) && 'opacity-40',
                         hintClass('sentence', sentence.id),
                       ]}
@@ -230,7 +230,7 @@
                         data-card={sentence.id}
                         onclick={() => onfocus({ kind: 'sentence', id: sentence.id })}
                         onkeydown={(e) => onkeydown(e, { kind: 'sentence', id: sentence.id })}
-                        class="text-ink-muted hover:text-ink w-full cursor-grab px-2 py-1.5 text-left text-[13px] leading-relaxed"
+                        class="w-full cursor-grab px-2 py-1.5 text-left text-[13px] leading-relaxed text-ink-muted hover:text-ink"
                         title="Phrase (Alt+↑/↓ pour déplacer)"
                       >
                         <span class="line-clamp-3">{sentence.text.trim()}</span>
@@ -241,7 +241,7 @@
                           aria-label="Mettre la phrase de côté"
                           title="Mettre la phrase de côté dans une note"
                           onclick={() => onsaveforlater({ kind: 'sentence', id: sentence.id })}
-                          class="text-ink-faint hover:text-ink absolute top-1 right-1 grid size-5 place-items-center rounded opacity-0 group-hover/sentence:opacity-100 focus:opacity-100"
+                          class="absolute top-1 right-1 grid size-5 place-items-center rounded text-ink-faint opacity-0 group-hover/sentence:opacity-100 hover:text-ink focus:opacity-100"
                         >
                           <Archive size={11} />
                         </button>

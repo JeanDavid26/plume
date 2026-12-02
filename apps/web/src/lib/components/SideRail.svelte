@@ -19,13 +19,13 @@
       'relative grid size-8 place-items-center rounded-md border transition-colors',
       notesOpen
         ? 'border-accent/50 bg-accent-soft text-accent'
-        : 'text-ink-muted hover:bg-surface-hover hover:text-ink border-transparent',
+        : 'border-transparent text-ink-muted hover:bg-surface-hover hover:text-ink',
     ]}
   >
     <StickyNote size={17} />
     {#if notesCount > 0}
       <span
-        class="bg-accent absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] leading-none text-white"
+        class="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] leading-none text-white"
       >
         {notesCount}
       </span>

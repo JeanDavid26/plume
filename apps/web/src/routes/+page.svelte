@@ -53,7 +53,7 @@
         type="button"
         onclick={createAndOpen}
         disabled={list.busy}
-        class="bg-accent hover:bg-accent-hover flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60"
+        class="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-60"
       >
         <Plus size={15} /> Nouvel essai
       </button>
@@ -61,13 +61,13 @@
   </AppHeader>
 
   <main class="flex-1 p-3 pt-0">
-    <div class="border-line bg-surface mx-auto mt-3 max-w-3xl rounded-lg border p-6">
+    <div class="mx-auto mt-3 max-w-3xl rounded-lg border border-line bg-surface p-6">
       <h1 class="mb-4 font-mono text-lg">Essais</h1>
 
       {#if list.error}
         <div
           role="alert"
-          class="border-danger/40 bg-danger-soft mb-4 flex items-start gap-2 rounded-md border px-3 py-2 text-sm"
+          class="mb-4 flex items-start gap-2 rounded-md border border-danger/40 bg-danger-soft px-3 py-2 text-sm"
         >
           <p class="flex-1">{list.error}</p>
           <button type="button" aria-label="Fermer" onclick={() => list.dismissError()}>
@@ -78,11 +78,11 @@
 
       {#if list.essays.length === 0}
         <div class="py-16 text-center">
-          <p class="text-ink-muted text-sm">Aucun essai pour l’instant.</p>
+          <p class="text-sm text-ink-muted">Aucun essai pour l’instant.</p>
           <button
             type="button"
             onclick={createAndOpen}
-            class="text-accent hover:text-accent-hover mt-3 text-sm"
+            class="mt-3 text-sm text-accent hover:text-accent-hover"
           >
             Commencer un essai
           </button>

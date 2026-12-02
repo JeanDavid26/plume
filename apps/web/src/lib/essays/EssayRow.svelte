@@ -43,7 +43,7 @@
 </script>
 
 <li
-  class="group hover:bg-surface-hover focus-within:bg-surface-hover flex items-center gap-3 rounded-md px-3 py-2.5"
+  class="group flex items-center gap-3 rounded-md px-3 py-2.5 focus-within:bg-surface-hover hover:bg-surface-hover"
 >
   <div class="min-w-0 flex-1">
     {#if editing}
@@ -54,7 +54,7 @@
         onblur={commit}
         maxlength={200}
         aria-label="Titre de l’essai"
-        class="border-line bg-chrome text-ink focus:border-accent w-full rounded border px-2 py-0.5 text-sm outline-none"
+        class="w-full rounded border border-line bg-chrome px-2 py-0.5 text-sm text-ink outline-none focus:border-accent"
       />
     {:else}
       <a
@@ -64,7 +64,7 @@
         {essay.title || UNTITLED}
       </a>
     {/if}
-    <p class="text-ink-faint mt-0.5 text-xs">
+    <p class="mt-0.5 text-xs text-ink-faint">
       {formatWordCount(essay.wordCount)} · modifié {formatRelativeDate(essay.updatedAt)}
     </p>
   </div>

@@ -79,7 +79,7 @@
     {#if active}<CircleCheck size={17} />{:else}<Circle size={17} />{/if}
   </button>
   {#if active}
-    <p class="text-ink min-w-0 flex-1 text-[13px] leading-relaxed" title="Modifiable dans le texte">
+    <p class="min-w-0 flex-1 text-[13px] leading-relaxed text-ink" title="Modifiable dans le texte">
       {text}
     </p>
   {:else}
@@ -91,7 +91,7 @@
       rows="1"
       aria-label="Texte de la variante"
       placeholder="Nouvelle variante…"
-      class="text-ink-muted placeholder:text-ink-faint focus:text-ink min-w-0 flex-1 resize-none bg-transparent text-[13px] leading-relaxed outline-none"
+      class="min-w-0 flex-1 resize-none bg-transparent text-[13px] leading-relaxed text-ink-muted outline-none placeholder:text-ink-faint focus:text-ink"
     ></textarea>
   {/if}
 </div>

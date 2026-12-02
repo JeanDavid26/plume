@@ -147,7 +147,7 @@
       aria-label="Ajouter une note"
       title="Ajouter une note"
       onclick={() => onaddnote(target)}
-      class="text-ink-faint hover:text-ink grid size-5 place-items-center rounded opacity-0 group-hover/card:opacity-100 focus:opacity-100"
+      class="grid size-5 place-items-center rounded text-ink-faint opacity-0 group-hover/card:opacity-100 hover:text-ink focus:opacity-100"
     >
       <MessageSquarePlus size={12} />
     </button>
@@ -162,7 +162,7 @@
       onclick={toggleAll}
       aria-label={allCollapsed ? 'Tout déplier' : 'Tout replier'}
       title={`${allCollapsed ? 'Tout déplier' : 'Tout replier'} (Alt+Maj+E)`}
-      class="text-ink-muted hover:bg-surface-hover hover:text-ink grid size-7 place-items-center rounded-md"
+      class="grid size-7 place-items-center rounded-md text-ink-muted hover:bg-surface-hover hover:text-ink"
     >
       {#if allCollapsed}<ChevronsUpDown size={15} />{:else}<ChevronsDownUp size={15} />{/if}
     </button>
@@ -172,7 +172,7 @@
     <button
       type="button"
       onclick={onadd}
-      class="bg-accent hover:bg-accent-hover flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white"
+      class="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
     >
       <Plus size={14} /> Nouvelle section
     </button>
@@ -192,7 +192,7 @@
         ondragover={(e) => overSection(e, section.id)}
         ondrop={onDrop}
         class={[
-          'border-line bg-surface-raised rounded-md border transition-opacity',
+          'rounded-md border border-line bg-surface-raised transition-opacity',
           dragging?.id === section.id && 'opacity-40',
           hintClass('section', section.id),
         ]}
@@ -204,7 +204,7 @@
           onmouseleave={() => onhover(null)}
         >
           <span
-            class="text-ink-faint mt-0.5 cursor-grab opacity-0 group-hover:opacity-100"
+            class="mt-0.5 cursor-grab text-ink-faint opacity-0 group-hover:opacity-100"
             aria-hidden="true"
           >
             <GripVertical size={14} />
@@ -230,7 +230,7 @@
             onclick={() => toggle(section.id)}
             aria-label={isCollapsed ? 'Déplier la section' : 'Replier la section'}
             aria-expanded={!isCollapsed}
-            class="text-ink-muted hover:bg-surface-hover hover:text-ink grid size-6 shrink-0 place-items-center rounded"
+            class="grid size-6 shrink-0 place-items-center rounded text-ink-muted hover:bg-surface-hover hover:text-ink"
           >
             <ChevronDown size={14} class={['transition-transform', isCollapsed && '-rotate-90']} />
           </button>
@@ -251,7 +251,7 @@
                 onmouseenter={() => !dragging && onhover({ kind: 'paragraph', id: paragraph.id })}
                 onmouseleave={() => onhover(null)}
                 class={[
-                  'group/card hover:border-accent hover:bg-surface-hover relative rounded border-l-2 border-transparent',
+                  'group/card relative rounded border-l-2 border-transparent hover:border-accent hover:bg-surface-hover',
                   dragging?.id === paragraph.id && 'opacity-40',
                   hintClass('paragraph', paragraph.id),
                 ]}
@@ -279,7 +279,7 @@
                       aria-label="Mettre de côté"
                       title="Mettre de côté dans une note (Ctrl+Alt+Maj+L)"
                       onclick={() => onsaveforlater(paragraph.id)}
-                      class="text-ink-faint hover:text-ink grid size-5 place-items-center rounded opacity-0 group-hover/card:opacity-100 focus:opacity-100"
+                      class="grid size-5 place-items-center rounded text-ink-faint opacity-0 group-hover/card:opacity-100 hover:text-ink focus:opacity-100"
                     >
                       <Archive size={12} />
                     </button>

@@ -532,7 +532,7 @@
       {#snippet breadcrumb()}
         <a href={resolve('/')} class="hover:text-ink">Essais</a>
         <span class="text-ink-faint">/</span>
-        <span class="text-ink truncate">{title}</span>
+        <span class="truncate text-ink">{title}</span>
       {/snippet}
       {#snippet actions()}
         <SaveIndicator status={sync.status} errorMessage={sync.errorMessage} />
@@ -561,7 +561,7 @@
     {/if}
     {#if !produce && panel === 'outline'}
       <aside
-        class="border-line bg-surface my-3 mr-3 w-72 shrink-0 overflow-hidden rounded-lg border"
+        class="my-3 mr-3 w-72 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
       >
         <OutlinePanel
           {outline}
@@ -577,7 +577,7 @@
     {/if}
     {#if !produce && panel === 'rewrite'}
       <aside
-        class="border-line bg-surface my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border"
+        class="my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
         aria-label="Réécriture"
       >
         <RewritePanel
@@ -597,7 +597,7 @@
     {/if}
     {#if !produce && panel === 'reorder'}
       <aside
-        class="border-line bg-surface my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border"
+        class="my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
         aria-label="Réorganisation"
       >
         <ReorderPanel
@@ -612,7 +612,7 @@
     <!-- Même arbre dans les deux modes : l'éditeur n'est pas recréé en entrant en Produce -->
     <main class={['min-h-0 flex-1', !produce && 'py-3 pr-3']}>
       <div
-        class={['h-full overflow-y-auto', !produce && 'border-line bg-surface rounded-lg border']}
+        class={['h-full overflow-y-auto', !produce && 'rounded-lg border border-line bg-surface']}
       >
         <div
           class={produce
@@ -632,7 +632,7 @@
     </main>
     {#if !produce && notesOpen}
       <aside
-        class="border-line bg-surface my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border"
+        class="my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
         aria-label="Notes"
       >
         <NotesPanel
@@ -672,7 +672,7 @@
 
   {#if produce && produceHint}
     <p
-      class="text-ink-faint pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 text-xs"
+      class="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 text-xs text-ink-faint"
       aria-live="polite"
     >
       Échap ou Ctrl+Alt+P pour quitter

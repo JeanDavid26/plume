@@ -53,8 +53,8 @@
 
 <article
   class={[
-    'group bg-surface-raised rounded-md border p-3',
-    orphan ? 'border-line border-dashed' : 'border-line',
+    'group rounded-md border bg-surface-raised p-3',
+    orphan ? 'border-dashed border-line' : 'border-line',
   ]}
   onmouseenter={() => onhover(true)}
   onmouseleave={() => onhover(false)}
@@ -68,17 +68,17 @@
       title={orphan ? 'La cible de cette note n’existe plus' : 'Aller au texte'}
       class="min-w-0 flex-1 text-left disabled:cursor-default"
     >
-      <span class="text-ink-faint flex items-center gap-1 text-[11px] tracking-wide uppercase">
+      <span class="flex items-center gap-1 text-[11px] tracking-wide text-ink-faint uppercase">
         {#if orphan}<LinkBroken size={11} />{/if}
         {orphan ? ORPHAN_LABELS[note.target.kind] : TARGET_LABELS[note.target.kind]}
       </span>
       {#if note.origin.type === 'savedForLater'}
-        <span class="text-ink-faint mt-1 block text-[11px]">
+        <span class="mt-1 block text-[11px] text-ink-faint">
           Mis de côté depuis {note.origin.fromKind === 'sentence' ? 'une phrase' : 'un paragraphe'}
         </span>
       {/if}
       {#if context && note.target.kind !== 'essay'}
-        <span class="text-ink-muted mt-1 line-clamp-2 text-xs italic">« {context} »</span>
+        <span class="mt-1 line-clamp-2 text-xs text-ink-muted italic">« {context} »</span>
       {/if}
     </button>
     {#if confirmDelete}
@@ -100,7 +100,7 @@
         aria-label="Supprimer la note"
         title="Supprimer la note"
         onclick={() => (confirmDelete = true)}
-        class="text-ink-faint hover:bg-danger-soft hover:text-danger grid size-6 shrink-0 place-items-center rounded opacity-0 group-hover:opacity-100 focus:opacity-100"
+        class="grid size-6 shrink-0 place-items-center rounded text-ink-faint opacity-0 group-hover:opacity-100 hover:bg-danger-soft hover:text-danger focus:opacity-100"
       >
         <Trash2 size={13} />
       </button>
@@ -120,7 +120,7 @@
       rows="2"
       aria-label="Texte de la note (markdown)"
       placeholder="Écrivez votre note (markdown simple)…"
-      class="border-line bg-chrome text-ink focus:border-accent w-full resize-none rounded border px-2 py-1.5 text-sm leading-relaxed outline-none"
+      class="w-full resize-none rounded border border-line bg-chrome px-2 py-1.5 text-sm leading-relaxed text-ink outline-none focus:border-accent"
     ></textarea>
   {:else}
     <button
@@ -139,5 +139,5 @@
     </button>
   {/if}
 
-  <footer class="text-ink-faint mt-2 text-[11px]">{formatRelativeDate(note.updatedAt)}</footer>
+  <footer class="mt-2 text-[11px] text-ink-faint">{formatRelativeDate(note.updatedAt)}</footer>
 </article>

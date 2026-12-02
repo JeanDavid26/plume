@@ -15,7 +15,7 @@
   title={label}
   {onclick}
   class={[
-    'text-ink-muted grid size-7 place-items-center rounded-md transition-colors',
+    'grid size-7 place-items-center rounded-md text-ink-muted transition-colors',
     danger ? 'hover:bg-danger-soft hover:text-danger' : 'hover:bg-surface-hover hover:text-ink',
   ]}
 >

@@ -36,7 +36,7 @@
         'grid size-8 place-items-center rounded-md border transition-colors',
         active === mode.id
           ? 'border-accent/50 bg-accent-soft text-accent'
-          : 'text-ink-muted hover:bg-surface-hover hover:text-ink border-transparent',
+          : 'border-transparent text-ink-muted hover:bg-surface-hover hover:text-ink',
         'disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent',
       ]}
     >

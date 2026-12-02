@@ -31,14 +31,14 @@
 <dialog
   bind:this={dialog}
   onclose={() => (open = false)}
-  class="border-line bg-surface-raised text-ink m-auto w-full max-w-sm rounded-lg border p-5 shadow-2xl backdrop:bg-black/60"
+  class="m-auto w-full max-w-sm rounded-lg border border-line bg-surface-raised p-5 text-ink shadow-2xl backdrop:bg-black/60"
 >
   <h2 class="text-base font-medium">{title}</h2>
-  <p class="text-ink-muted mt-2 text-sm">{message}</p>
+  <p class="mt-2 text-sm text-ink-muted">{message}</p>
   <div class="mt-5 flex justify-end gap-2">
     <button
       type="button"
-      class="text-ink-muted hover:bg-surface-hover hover:text-ink rounded-md px-3 py-1.5 text-sm"
+      class="rounded-md px-3 py-1.5 text-sm text-ink-muted hover:bg-surface-hover hover:text-ink"
       onclick={() => (open = false)}
     >
       Annuler

@@ -33,17 +33,17 @@ html {
 }
 
 body {
-  @apply bg-chrome text-ink font-sans antialiased;
+  @apply bg-chrome font-sans text-ink antialiased;
 }
 
 :focus-visible {
-  @apply outline-accent outline-2 outline-offset-2;
+  @apply outline-2 outline-offset-2 outline-accent;
 }
 
 /* ---------- Éditeur ---------- */
 
 .essay-prose {
-  @apply text-ink text-[15px] leading-[1.7] outline-none;
+  @apply text-[15px] leading-[1.7] text-ink outline-none;
   caret-color: var(--color-accent);
 }
 
@@ -52,7 +52,7 @@ body {
 }
 
 .essay-prose .section-title {
-  @apply text-ink mb-3 font-mono text-[15px] font-normal tracking-tight;
+  @apply mb-3 font-mono text-[15px] font-normal tracking-tight text-ink;
 }
 
 .essay-prose p {
@@ -66,18 +66,18 @@ body {
 /* Placeholder TipTap (nœud vide sous le curseur) */
 .essay-prose .is-empty::before {
   content: attr(data-placeholder);
-  @apply text-ink-faint pointer-events-none float-left h-0;
+  @apply pointer-events-none float-left h-0 text-ink-faint;
 }
 
 /* Visualisation des phrases détectées */
 .essay-prose .sentence-a {
-  @apply bg-accent/15 rounded-sm;
+  @apply rounded-sm bg-accent/15;
 }
 .essay-prose .sentence-b {
-  @apply bg-reorder/15 rounded-sm;
+  @apply rounded-sm bg-reorder/15;
 }
 .essay-prose .sentence-pending {
-  @apply decoration-ink-faint underline decoration-dotted;
+  @apply underline decoration-ink-faint decoration-dotted;
 }
 
 .essay-prose ::selection {
@@ -86,7 +86,7 @@ body {
 
 /* Bloc mis en évidence depuis un panneau (survol d'une carte de l'Outline) */
 .essay-prose .is-highlighted {
-  @apply bg-accent-soft rounded-sm;
+  @apply rounded-sm bg-accent-soft;
   box-shadow: 0 0 0 6px var(--color-accent-soft);
 }
 
@@ -109,10 +109,10 @@ body {
   @apply list-decimal pl-4;
 }
 .note-body blockquote {
-  @apply border-line text-ink-muted border-l-2 pl-2;
+  @apply border-l-2 border-line pl-2 text-ink-muted;
 }
 .note-body code {
-  @apply bg-chrome rounded px-1 font-mono text-[12px];
+  @apply rounded bg-chrome px-1 font-mono text-[12px];
 }
 .note-body a {
   @apply text-accent underline;
@@ -140,5 +140,5 @@ body {
   display: none;
 }
 .essay-prose .variant-preview {
-  @apply bg-accent-soft text-ink rounded-sm;
+  @apply rounded-sm bg-accent-soft text-ink;
 }

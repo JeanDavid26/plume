@@ -107,7 +107,7 @@
         onclick={onclose}
         aria-label="Fermer les notes"
         title="Fermer les notes"
-        class="text-ink-muted hover:bg-surface-hover hover:text-ink grid size-7 place-items-center rounded-md"
+        class="grid size-7 place-items-center rounded-md text-ink-muted hover:bg-surface-hover hover:text-ink"
       >
         <ChevronsRight size={15} />
       </button>
@@ -115,7 +115,7 @@
   </div>
 
   <div class="px-4 pb-3">
-    <p class="text-ink-faint mb-1.5 text-[11px]">Nouvelle note sur…</p>
+    <p class="mb-1.5 text-[11px] text-ink-faint">Nouvelle note sur…</p>
     <div class="flex flex-wrap gap-1">
       {#each KINDS as kind (kind)}
         <button
@@ -123,7 +123,7 @@
           disabled={!contextIds[kind]}
           onclick={() => oncreate(kind)}
           title={contextIds[kind] ? undefined : 'Placez le curseur dans le texte'}
-          class="border-line text-ink-muted hover:border-accent hover:text-ink disabled:hover:border-line rounded border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          class="rounded border border-line px-2 py-1 text-xs text-ink-muted hover:border-accent hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line"
         >
           {TARGET_LABELS[kind]}
         </button>
@@ -131,7 +131,7 @@
     </div>
   </div>
 
-  <div class="border-line flex items-center gap-3 border-b px-4 pb-2 text-xs">
+  <div class="flex items-center gap-3 border-b border-line px-4 pb-2 text-xs">
     <button
       type="button"
       class={showAll ? 'text-ink-muted hover:text-ink' : 'text-ink'}
@@ -153,7 +153,7 @@
   <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
     {#each groups as group (group.kind)}
       <section aria-label={TARGET_LABELS[group.kind]}>
-        <h3 class="text-ink-faint mb-2 text-[11px] tracking-wide uppercase">
+        <h3 class="mb-2 text-[11px] tracking-wide text-ink-faint uppercase">
           {TARGET_LABELS[group.kind]}
         </h3>
         <div class="space-y-2">
@@ -163,7 +163,7 @@
     {/each}
 
     {#if visibleCount === 0}
-      <p class="text-ink-faint text-xs">
+      <p class="text-xs text-ink-faint">
         {showAll
           ? 'Aucune note pour cet essai.'
           : 'Aucune note ici. Placez le curseur dans le texte pour voir les notes de la phrase, du paragraphe et de la section.'}
@@ -172,8 +172,8 @@
 
     {#if orphans.length > 0}
       <section aria-label="Orphelines">
-        <h3 class="text-ink-faint mb-1 text-[11px] tracking-wide uppercase">Orphelines</h3>
-        <p class="text-ink-faint mb-2 text-[11px]">
+        <h3 class="mb-1 text-[11px] tracking-wide text-ink-faint uppercase">Orphelines</h3>
+        <p class="mb-2 text-[11px] text-ink-faint">
           Leur texte a été supprimé ; elles sont conservées.
         </p>
         <div class="space-y-2">

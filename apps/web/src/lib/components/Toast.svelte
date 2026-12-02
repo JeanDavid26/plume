@@ -24,7 +24,7 @@
 <div
   aria-live="polite"
   data-toast
-  class="border-line bg-surface-raised text-ink fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-md border px-3 py-2 text-sm shadow-xl"
+  class="fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-surface-raised px-3 py-2 text-sm text-ink shadow-xl"
 >
   <span>{message}</span>
   {#if action}

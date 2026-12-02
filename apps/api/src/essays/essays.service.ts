@@ -20,6 +20,7 @@ import {
   type EssayOp,
   type EssaySummary,
   type Note,
+  type UpdateEssayRequest,
 } from '@plume/shared';
 import { toIso } from '../common/dates';
 import { NotesService } from '../notes/notes.service';
@@ -48,12 +49,13 @@ export class EssaysService {
 
   async list(): Promise<EssaySummary[]> {
     const docs = await this.essayModel
-      .find({ ownerId: OWNER_ID }, { title: 1, wordCount: 1, createdAt: 1, updatedAt: 1 })
+      .find({ ownerId: OWNER_ID }, { title: 1, stage: 1, wordCount: 1, createdAt: 1, updatedAt: 1 })
       .sort({ updatedAt: -1 })
       .lean();
     return docs.map((d) => ({
       id: d._id,
       title: d.title,
+      stage: d.stage ?? 'cadrage',
       wordCount: d.wordCount,
       createdAt: toIso(d.createdAt),
       updatedAt: toIso(d.updatedAt),
@@ -83,9 +85,10 @@ export class EssaysService {
     return { essay, created: true };
   }
 
-  async rename(id: string, title: string): Promise<Essay> {
+  /** Titre et/ou étape. */
+  async update(id: string, patch: UpdateEssayRequest): Promise<Essay> {
     const doc = await this.essayModel
-      .findByIdAndUpdate(id, { title, updatedAt: new Date() }, { returnDocument: 'after' })
+      .findByIdAndUpdate(id, { ...patch, updatedAt: new Date() }, { returnDocument: 'after' })
       .lean();
     if (!doc) throw new NotFoundException(`Essai ${id} introuvable`);
     return essayFromDoc(doc);

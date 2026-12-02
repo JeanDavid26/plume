@@ -1,5 +1,5 @@
 import { Schema } from 'mongoose';
-import type { Section } from '@plume/shared';
+import type { EssayStage, Section } from '@plume/shared';
 
 export const ESSAY_MODEL = 'Essay';
 
@@ -7,6 +7,8 @@ export interface EssayDoc {
   _id: string;
   ownerId: 'me';
   title: string;
+  /** Absent sur les essais enregistrés avant l'ajout des étapes (lu comme « cadrage »). */
+  stage?: EssayStage;
   sections: Section[];
   /** Dénormalisé à chaque écriture pour la liste des essais. */
   wordCount: number;
@@ -56,6 +58,7 @@ export const EssaySchema = new Schema<EssayDoc>(
     _id: { type: String, required: true },
     ownerId: { type: String, required: true },
     title: { type: String, default: '' },
+    stage: { type: String },
     sections: { type: [SectionSchema], default: [] },
     wordCount: { type: Number, default: 0 },
     createdAt: { type: Date, required: true },

@@ -2,7 +2,7 @@
   import { CheckCheck, Pencil, Plus, RotateCcw, Trash2, X } from '@lucide/svelte';
   import { MISTAKE_CATEGORIES, type Mistake } from '@plume/shared';
   import { createApi } from '#lib/api/client.js';
-  import AppHeader from '#lib/components/AppHeader.svelte';
+  import AppShell from '#lib/components/AppShell.svelte';
   import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
   import IconButton from '#lib/components/IconButton.svelte';
   import { Carnet, type MistakeInput } from '#lib/carnet/carnet.svelte.js';
@@ -95,88 +95,84 @@
   </li>
 {/snippet}
 
-<div class="flex min-h-screen flex-col">
-  <AppHeader>
-    {#snippet breadcrumb()}
-      <span class="text-ink">Carnet d’erreurs</span>
-    {/snippet}
-    {#snippet actions()}
-      <button
-        type="button"
-        onclick={openNew}
-        class="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover"
+<AppShell>
+  {#snippet breadcrumb()}
+    <span class="text-ink">Carnet d’erreurs</span>
+  {/snippet}
+  {#snippet actions()}
+    <button
+      type="button"
+      onclick={openNew}
+      class="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover"
+    >
+      <Plus size={15} /> Nouvelle erreur
+    </button>
+  {/snippet}
+
+  <div class="max-w-3xl px-8 py-7">
+    <h1 class="font-title text-xl font-semibold">Carnet d’erreurs</h1>
+    <p class="mt-1.5 text-sm text-ink-muted">
+      Mes erreurs récurrentes, avec un exemple tiré de mes textes et la règle pour les repérer. À
+      relire avant la relecture finale. Une erreur qui ne revient plus passe dans « Acquises ».
+      Depuis un essai : Ctrl+Alt+E ajoute la sélection (ou la phrase) au carnet.
+    </p>
+
+    {#if carnet.error}
+      <div
+        role="alert"
+        class="mt-4 flex items-start gap-2 rounded-md border border-danger/40 bg-danger-soft px-3 py-2 text-sm"
       >
-        <Plus size={15} /> Nouvelle erreur
-      </button>
-    {/snippet}
-  </AppHeader>
+        <p class="flex-1">{carnet.error}</p>
+        <button type="button" aria-label="Fermer" onclick={() => carnet.dismissError()}>
+          <X size={15} />
+        </button>
+      </div>
+    {/if}
 
-  <main class="flex-1 p-3 pt-0">
-    <div class="mx-auto mt-3 max-w-3xl rounded-lg border border-line bg-surface p-6">
-      <h1 class="font-title text-xl font-semibold">Carnet d’erreurs</h1>
-      <p class="mt-1.5 text-sm text-ink-muted">
-        Mes erreurs récurrentes, avec un exemple tiré de mes textes et la règle pour les repérer. À
-        relire avant la relecture finale. Une erreur qui ne revient plus passe dans « Acquises ».
-        Depuis un essai : Ctrl+Alt+E ajoute la sélection (ou la phrase) au carnet.
-      </p>
-
-      {#if carnet.error}
-        <div
-          role="alert"
-          class="mt-4 flex items-start gap-2 rounded-md border border-danger/40 bg-danger-soft px-3 py-2 text-sm"
-        >
-          <p class="flex-1">{carnet.error}</p>
-          <button type="button" aria-label="Fermer" onclick={() => carnet.dismissError()}>
-            <X size={15} />
+    {#if carnet.mistakes.length === 0}
+      <div class="py-14 text-center">
+        <p class="text-sm text-ink-muted">Le carnet est vide.</p>
+        <div class="mt-3 flex justify-center gap-4 text-sm">
+          <button
+            type="button"
+            disabled={carnet.busy}
+            onclick={() => carnet.importStarter()}
+            class="text-accent hover:text-accent-hover disabled:opacity-50"
+          >
+            Importer mon carnet de départ
+          </button>
+          <button type="button" onclick={openNew} class="text-ink-muted hover:text-ink">
+            Ajouter une erreur
           </button>
         </div>
-      {/if}
-
-      {#if carnet.mistakes.length === 0}
-        <div class="py-14 text-center">
-          <p class="text-sm text-ink-muted">Le carnet est vide.</p>
-          <div class="mt-3 flex justify-center gap-4 text-sm">
-            <button
-              type="button"
-              disabled={carnet.busy}
-              onclick={() => carnet.importStarter()}
-              class="text-accent hover:text-accent-hover disabled:opacity-50"
-            >
-              Importer mon carnet de départ
-            </button>
-            <button type="button" onclick={openNew} class="text-ink-muted hover:text-ink">
-              Ajouter une erreur
-            </button>
-          </div>
-        </div>
-      {:else}
-        <section class="mt-6" aria-labelledby="actives-titre">
-          <h2 id="actives-titre" class="mb-3 text-[11px] tracking-wide text-ink-faint uppercase">
-            À surveiller ({carnet.active.length})
-          </h2>
-          {#if carnet.active.length}
-            <ul class="space-y-2.5">
-              {#each carnet.active as mistake (mistake.id)}{@render entry(mistake)}{/each}
-            </ul>
-          {:else}
-            <p class="text-sm text-ink-muted">Plus rien à surveiller. Bravo.</p>
-          {/if}
-        </section>
-
-        {#if carnet.learned.length}
-          <section class="mt-8" aria-labelledby="acquises-titre">
-            <h2 id="acquises-titre" class="mb-3 text-[11px] tracking-wide text-ink-faint uppercase">
-              Acquises ({carnet.learned.length})
-            </h2>
-            <ul class="space-y-2.5 opacity-75">
-              {#each carnet.learned as mistake (mistake.id)}{@render entry(mistake)}{/each}
-            </ul>
-          </section>
+      </div>
+    {:else}
+      <section class="mt-6" aria-labelledby="actives-titre">
+        <h2 id="actives-titre" class="mb-3 text-[11px] tracking-wide text-ink-faint uppercase">
+          À surveiller ({carnet.active.length})
+        </h2>
+        {#if carnet.active.length}
+          <ul class="space-y-2.5">
+            {#each carnet.active as mistake (mistake.id)}{@render entry(mistake)}{/each}
+          </ul>
+        {:else}
+          <p class="text-sm text-ink-muted">Plus rien à surveiller. Bravo.</p>
         {/if}
+      </section>
+
+      {#if carnet.learned.length}
+        <section class="mt-8" aria-labelledby="acquises-titre">
+          <h2 id="acquises-titre" class="mb-3 text-[11px] tracking-wide text-ink-faint uppercase">
+            Acquises ({carnet.learned.length})
+          </h2>
+          <ul class="space-y-2.5 opacity-75">
+            {#each carnet.learned as mistake (mistake.id)}{@render entry(mistake)}{/each}
+          </ul>
+        </section>
       {/if}
-    </div>
-  </main>
-</div>
+    {/if}
+  </div>
+</AppShell>
 
 <MistakeDialog
   bind:open={dialogOpen}

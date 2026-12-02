@@ -74,7 +74,7 @@ export function createApi(fetchFn: Fetch = fetch) {
     getEssay: (id: string) => request(fetchFn, 'GET', `/essays/${id}`, Essay),
     createEssay: (body: CreateEssayRequest = {}) =>
       request(fetchFn, 'POST', '/essays', Essay, body),
-    renameEssay: (id: string, body: UpdateEssayRequest) =>
+    updateEssay: (id: string, body: UpdateEssayRequest) =>
       request(fetchFn, 'PATCH', `/essays/${id}`, Essay, body),
     deleteEssay: (id: string) => request(fetchFn, 'DELETE', `/essays/${id}`, NoContent),
     duplicateEssay: (id: string) => request(fetchFn, 'POST', `/essays/${id}/duplicate`, Essay),

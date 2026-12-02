@@ -4,6 +4,7 @@
     title,
     message,
     confirmLabel = 'Confirmer',
+    cancelLabel = 'Annuler',
     danger = false,
     onconfirm,
   }: {
@@ -11,6 +12,7 @@
     title: string;
     message: string;
     confirmLabel?: string;
+    cancelLabel?: string;
     danger?: boolean;
     onconfirm: () => void;
   } = $props();
@@ -41,7 +43,7 @@
       class="rounded-md px-3 py-1.5 text-sm text-ink-muted hover:bg-surface-hover hover:text-ink"
       onclick={() => (open = false)}
     >
-      Annuler
+      {cancelLabel}
     </button>
     <button
       type="button"

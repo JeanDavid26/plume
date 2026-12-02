@@ -14,6 +14,7 @@ export function createEssay(params: {
     id: params.id,
     ownerId: OWNER_ID,
     title: params.title ?? '',
+    stage: 'cadrage',
     sections: [
       {
         id: params.newId('section'),
@@ -56,6 +57,7 @@ export function toEssaySummary(essay: Essay): EssaySummary {
   return {
     id: essay.id,
     title: essay.title,
+    stage: essay.stage,
     createdAt: essay.createdAt,
     updatedAt: essay.updatedAt,
     wordCount: essayWordCount(essay),
@@ -156,6 +158,8 @@ export function duplicateEssay(
       id: params.id,
       ownerId: essay.ownerId,
       title: params.title,
+      // La copie reprend l'étape de l'original
+      stage: essay.stage,
       sections,
       createdAt: params.now,
       updatedAt: params.now,

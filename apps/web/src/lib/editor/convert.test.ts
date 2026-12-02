@@ -9,6 +9,7 @@ const essay: Essay = {
   id: 'es_abcdefgh0001',
   ownerId: 'me',
   title: 'Essai',
+  stage: 'cadrage',
   createdAt: now,
   updatedAt: now,
   sections: [

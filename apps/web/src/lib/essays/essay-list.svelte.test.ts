@@ -6,6 +6,7 @@ import { EssayList } from './essay-list.svelte.js';
 const summary = (id: string, updatedAt: string, title = id): EssaySummary => ({
   id,
   title,
+  stage: 'cadrage',
   wordCount: 0,
   createdAt: updatedAt,
   updatedAt,
@@ -15,6 +16,7 @@ const essay = (id: string, updatedAt: string, title = ''): Essay => ({
   id,
   ownerId: 'me',
   title,
+  stage: 'cadrage',
   sections: [{ id: 'sc_abcdefgh1234', title: '', paragraphs: [] }],
   createdAt: updatedAt,
   updatedAt,
@@ -26,7 +28,7 @@ const B = summary('es_bbbbbbbb0001', '2026-12-02T10:00:00.000Z', 'B');
 function setup() {
   const api = {
     createEssay: vi.fn(),
-    renameEssay: vi.fn(),
+    updateEssay: vi.fn(),
     duplicateEssay: vi.fn(),
     deleteEssay: vi.fn(),
   };
@@ -51,10 +53,10 @@ describe('EssayList', () => {
   it('renomme de façon optimiste puis applique la réponse', async () => {
     const { api, list } = setup();
     let resolve!: (e: Essay) => void;
-    api.renameEssay.mockReturnValue(new Promise((r) => (resolve = r)));
+    api.updateEssay.mockReturnValue(new Promise((r) => (resolve = r)));
     const pending = list.rename(A.id, '  Nouveau titre  ');
     expect(list.essays.find((e) => e.id === A.id)?.title).toBe('Nouveau titre');
-    expect(api.renameEssay).toHaveBeenCalledWith(A.id, { title: 'Nouveau titre' });
+    expect(api.updateEssay).toHaveBeenCalledWith(A.id, { title: 'Nouveau titre' });
     resolve(essay(A.id, '2026-12-02T12:00:00.000Z', 'Nouveau titre'));
     await pending;
     expect(list.essays[0]).toMatchObject({ id: A.id, title: 'Nouveau titre' });
@@ -63,12 +65,12 @@ describe('EssayList', () => {
   it('n’appelle pas l’API si le titre ne change pas', async () => {
     const { api, list } = setup();
     await list.rename(A.id, 'A ');
-    expect(api.renameEssay).not.toHaveBeenCalled();
+    expect(api.updateEssay).not.toHaveBeenCalled();
   });
 
   it('annule le renommage et affiche l’erreur si l’API échoue', async () => {
     const { api, list } = setup();
-    api.renameEssay.mockRejectedValue(offline);
+    api.updateEssay.mockRejectedValue(offline);
     await list.rename(A.id, 'Raté');
     expect(list.essays.find((e) => e.id === A.id)?.title).toBe('A');
     expect(list.error).toMatch(/API injoignable/);
@@ -106,5 +108,21 @@ describe('EssayList', () => {
     resolve(essay('es_copy00000001', '2026-12-02T13:00:00.000Z'));
     await pending;
     expect(list.busy).toBe(false);
+  });
+
+  it('change l’étape de façon optimiste, et revient en arrière si l’API refuse', async () => {
+    const { api, list } = setup();
+    api.updateEssay.mockResolvedValue({
+      ...essay(A.id, '2026-12-02T12:00:00.000Z', 'A'),
+      stage: 'rewrite',
+    });
+    await list.setStage(A.id, 'rewrite');
+    expect(api.updateEssay).toHaveBeenCalledWith(A.id, { stage: 'rewrite' });
+    expect(list.essays.find((e) => e.id === A.id)?.stage).toBe('rewrite');
+
+    api.updateEssay.mockRejectedValue(offline);
+    await list.setStage(B.id, 'done');
+    expect(list.essays.find((e) => e.id === B.id)?.stage).toBe('cadrage');
+    expect(list.error).toMatch(/API injoignable/);
   });
 });

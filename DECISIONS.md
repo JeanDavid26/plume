@@ -181,3 +181,11 @@ Validés : page dédiée, ajout depuis la page et depuis l'éditeur, carnet de d
 - **Ajout depuis l'éditeur par Ctrl+Alt+E**, dans une fenêtre modale (pas de panneau dans la zone d'écriture) : la sélection, ou à défaut la phrase sous le curseur, devient l'exemple. Désactivé en Produce : on ne corrige pas pendant le premier jet.
 - **Messages éphémères (toasts) avec leur propre action** : « Afficher » mène aux notes après un save for later, au carnet après un ajout, et n'apparaît plus après une erreur d'export.
 - **Ordre du carnet** : ordre d'ajout (le carnet de départ suit l'ordre de priorité). « Acquises » sous la liste, atténuées, avec « Remettre à surveiller ».
+
+## Choix par défaut (étapes des essais et mise en page)
+
+- **Étape d'un essai** (`stage`) : les étapes de la méthode (`docs/methode.md`), puis « Terminé ». Champ du document `essays`, modifié par `PATCH /essays/:id` (titre et/ou étape). Pas de migration : un essai sans étape est lu au cadrage. Une copie garde l'étape de l'original.
+- **L'étape se choisit à la main** : elle dit où en est l'auteur, pas le mode ouvert dans l'éditeur. « Étape suivante » pose d'abord la question de sortie de l'étape en cours (« Pas encore » / « Oui, j'avance ») ; la liste déroulante permet de revenir en arrière ou de sauter une étape.
+- **Hors ligne, l'étape n'est pas affichée dans l'essai** : elle n'est pas dans le brouillon local, et une valeur inventée serait fausse. Changement optimiste, annulé avec un message si l'API refuse.
+- **Mise en page inspirée des outils d'écriture en ligne** : barre latérale (Nouvel essai, Essais, Carnet d'erreurs, Guide) sur les pages hors édition (`AppShell`), contenu pleine largeur. L'éditeur garde son en-tête, avec les liens Carnet et Guide.
+- **Liste des essais en tableau** : Nom, Étape, Mots, Modifié ; tri par colonne (étapes dans l'ordre de la méthode, titres sans tenir compte des accents) ; par défaut, les plus récents d'abord. Toute la ligne ouvre l'essai (lien étiré) ; l'étape et les actions passent au-dessus. Pastille d'étape : un anneau qui se remplit au fil des étapes, sur un vrai `<select>` transparent (clavier et lecteurs d'écran).

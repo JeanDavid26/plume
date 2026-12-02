@@ -39,6 +39,7 @@
   import type { VariantSets } from '#lib/sync/drafts.js';
   import SideRail from '#lib/components/SideRail.svelte';
   import MistakeDialog from '#lib/carnet/MistakeDialog.svelte';
+  import StageControl from '#lib/essays/StageControl.svelte';
   import type { MistakeInput } from '#lib/carnet/carnet.svelte.js';
   import {
     cursorContext,
@@ -60,6 +61,7 @@
     runsToText,
     textToRuns,
     type EssayOp,
+    type EssayStage,
     type Note,
     type NoteTarget,
     type NoteTargetKind,
@@ -76,6 +78,8 @@
     essayId: string;
     data: {
       title: string;
+      /** Étape de la méthode ; null hors ligne (inconnue). */
+      stage: EssayStage | null;
       base: EssayContent;
       queuedOps: EssayOp[];
       queuedBase: EssayContent;
@@ -358,9 +362,27 @@
     }
   }
 
+  // ---------- Étape de la méthode ----------
+
+  const api = createApi();
+
+  // svelte-ignore state_referenced_locally
+  let stage = $state(data.stage);
+
+  async function changeStage(next: EssayStage) {
+    const before = stage;
+    if (before === next) return;
+    stage = next;
+    try {
+      await api.updateEssay(essayId, { stage: next });
+    } catch (error) {
+      stage = before;
+      showToast(`Changement d’étape impossible : ${describeError(error)}`);
+    }
+  }
+
   // ---------- Carnet d'erreurs : ajouter un exemple tiré du texte ----------
 
-  const mistakesApi = createApi();
   let mistakeOpen = $state(false);
   let mistakeInitial = $state<Partial<MistakeInput>>({});
 
@@ -377,7 +399,7 @@
 
   async function saveMistake(input: MistakeInput) {
     try {
-      await mistakesApi.upsertMistake(newId('mistake'), { ...input, status: 'active' });
+      await api.upsertMistake(newId('mistake'), { ...input, status: 'active' });
       showToast('Ajoutée au carnet d’erreurs', {
         label: 'Afficher',
         run: () => void goto(resolve('/carnet')),
@@ -581,6 +603,10 @@
         <span class="truncate text-ink">{title}</span>
       {/snippet}
       {#snippet actions()}
+        {#if stage}
+          <StageControl {stage} onchange={changeStage} />
+          <span class="h-4 w-px bg-line" aria-hidden="true"></span>
+        {/if}
         <SaveIndicator status={sync.status} errorMessage={sync.errorMessage} />
         <ExportMenu busy={exporting} onexport={exportEssay} />
         <button

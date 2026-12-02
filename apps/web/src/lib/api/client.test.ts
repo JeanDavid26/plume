@@ -4,6 +4,7 @@ import { ApiError, createApi } from './client.js';
 const summary = {
   id: 'es_abcdefgh1234',
   title: 'Essai',
+  stage: 'outline',
   wordCount: 3,
   createdAt: '2026-12-02T10:00:00.000Z',
   updatedAt: '2026-12-02T10:05:00.000Z',
@@ -32,12 +33,13 @@ describe('createApi', () => {
       id: summary.id,
       ownerId: 'me',
       title: 'Nouveau',
+      stage: 'cadrage',
       sections: [{ id: 'sc_abcdefgh1234', title: '', paragraphs: [] }],
       createdAt: summary.createdAt,
       updatedAt: summary.updatedAt,
     };
     const fetchFn = fetchReturning(200, essay);
-    expect(await createApi(fetchFn).renameEssay(summary.id, { title: 'Nouveau' })).toEqual(essay);
+    expect(await createApi(fetchFn).updateEssay(summary.id, { title: 'Nouveau' })).toEqual(essay);
     expect(fetchFn).toHaveBeenCalledWith(`/api/essays/${summary.id}`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },

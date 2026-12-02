@@ -51,10 +51,42 @@ export const Section = z.object({
 });
 export type Section = z.infer<typeof Section>;
 
+/**
+ * Étape d'un essai dans la méthode d'écriture (docs/methode.md), puis « terminé ».
+ * Les essais enregistrés avant l'ajout du champ sont lus au cadrage.
+ */
+export const ESSAY_STAGES = [
+  'cadrage',
+  'outline',
+  'produce',
+  'rewrite',
+  'reorder',
+  'relecture',
+  'done',
+] as const;
+export const EssayStage = z.enum(ESSAY_STAGES);
+export type EssayStage = z.infer<typeof EssayStage>;
+
+export const ESSAY_STAGE_LABELS: Record<EssayStage, string> = {
+  cadrage: 'Cadrage',
+  outline: 'Plan',
+  produce: 'Premier jet',
+  rewrite: 'Réécriture',
+  reorder: 'Réorganisation',
+  relecture: 'Relecture',
+  done: 'Terminé',
+};
+
+/** Étape suivante, ou null pour un essai terminé. */
+export function nextStage(stage: EssayStage): EssayStage | null {
+  return ESSAY_STAGES[ESSAY_STAGES.indexOf(stage) + 1] ?? null;
+}
+
 export const Essay = z.object({
   id: EssayId,
   ownerId: OwnerIdSchema,
   title: z.string().max(ESSAY_TITLE_MAX),
+  stage: EssayStage.default('cadrage'),
   sections: z.array(Section).min(1),
   createdAt: IsoDate,
   updatedAt: IsoDate,
@@ -65,6 +97,7 @@ export type Essay = z.infer<typeof Essay>;
 export const EssaySummary = Essay.pick({
   id: true,
   title: true,
+  stage: true,
   createdAt: true,
   updatedAt: true,
 }).extend({ wordCount: z.number().int().nonnegative() });
@@ -76,7 +109,13 @@ export const CreateEssayRequest = z.object({
 });
 export type CreateEssayRequest = z.infer<typeof CreateEssayRequest>;
 
-export const UpdateEssayRequest = z.object({
-  title: z.string().max(ESSAY_TITLE_MAX),
-});
+/** Corps de `PATCH /essays/:id` : titre, étape, ou les deux. */
+export const UpdateEssayRequest = z
+  .object({
+    title: z.string().max(ESSAY_TITLE_MAX).optional(),
+    stage: EssayStage.optional(),
+  })
+  .refine((body) => body.title !== undefined || body.stage !== undefined, {
+    message: 'Rien à modifier',
+  });
 export type UpdateEssayRequest = z.infer<typeof UpdateEssayRequest>;

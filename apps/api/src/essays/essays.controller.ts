@@ -52,11 +52,11 @@ export class EssaysController {
   }
 
   @Patch(':id')
-  rename(
+  update(
     @Param('id', essayIdPipe) id: string,
     @Body(new ZodValidationPipe(UpdateEssayRequest)) body: UpdateEssayRequest,
   ): Promise<Essay> {
-    return this.essays.rename(id, body.title);
+    return this.essays.update(id, body);
   }
 
   @Delete(':id')

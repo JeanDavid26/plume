@@ -1,8 +1,8 @@
-import type { Essay, EssaySummary } from '@plume/shared';
+import type { Essay, EssayStage, EssaySummary } from '@plume/shared';
 import { toEssaySummary } from '@plume/shared';
 import { ApiError, type Api } from '../api/client.js';
 
-type ListApi = Pick<Api, 'createEssay' | 'renameEssay' | 'duplicateEssay' | 'deleteEssay'>;
+type ListApi = Pick<Api, 'createEssay' | 'updateEssay' | 'duplicateEssay' | 'deleteEssay'>;
 
 export function describeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -51,7 +51,17 @@ export class EssayList {
     const trimmed = title.trim();
     if (before.find((e) => e.id === id)?.title === trimmed) return;
     this.essays = before.map((e) => (e.id === id ? { ...e, title: trimmed } : e));
-    const essay = await this.run(() => this.api.renameEssay(id, { title: trimmed }));
+    const essay = await this.run(() => this.api.updateEssay(id, { title: trimmed }));
+    if (essay) this.upsert(toEssaySummary(essay));
+    else this.essays = before;
+  }
+
+  /** Étape de la méthode où en est l'essai. */
+  async setStage(id: string, stage: EssayStage): Promise<void> {
+    const before = this.essays;
+    if (before.find((e) => e.id === id)?.stage === stage) return;
+    this.essays = before.map((e) => (e.id === id ? { ...e, stage } : e));
+    const essay = await this.run(() => this.api.updateEssay(id, { stage }));
     if (essay) this.upsert(toEssaySummary(essay));
     else this.essays = before;
   }

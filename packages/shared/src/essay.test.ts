@@ -10,6 +10,7 @@ import {
   toEssaySummary,
 } from './essay.js';
 import { textToRuns } from './runs.js';
+import { Essay, nextStage } from './schemas/essay.js';
 import { sequentialIds } from './test-utils.js';
 
 const now = '2026-12-02T10:00:00.000Z';
@@ -40,10 +41,22 @@ describe('essay', () => {
     expect(toEssaySummary(essay)).toEqual({
       id: 'es_test0000',
       title: 'Essai',
+      stage: 'cadrage',
       createdAt: now,
       updatedAt: now,
       wordCount: 4,
     });
+  });
+
+  it('passe à l’étape suivante, jusqu’à « terminé »', () => {
+    expect(nextStage('cadrage')).toBe('outline');
+    expect(nextStage('relecture')).toBe('done');
+    expect(nextStage('done')).toBeNull();
+  });
+
+  it('lit au cadrage un essai enregistré sans étape', () => {
+    const { stage: _stage, ...old } = essay;
+    expect(Essay.parse(old).stage).toBe('cadrage');
   });
 
   it('collecte les IDs ciblables', () => {

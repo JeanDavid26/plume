@@ -5,7 +5,16 @@
   import type { Snippet } from 'svelte';
   import Logo from './Logo.svelte';
 
-  let { breadcrumb, actions }: { breadcrumb?: Snippet; actions?: Snippet } = $props();
+  let {
+    breadcrumb,
+    actions,
+    showLinks = true,
+  }: {
+    breadcrumb?: Snippet;
+    actions?: Snippet;
+    /** Liens Carnet et Guide (inutiles quand la barre latérale est affichée). */
+    showLinks?: boolean;
+  } = $props();
 
   const links = [
     { href: resolve('/carnet'), label: 'Carnet', title: 'Carnet d’erreurs', icon: NotebookPen },
@@ -32,22 +41,24 @@
   </nav>
   <div class="flex items-center gap-2">
     {@render actions?.()}
-    {#each links as link (link.href)}
-      {@const current = page.url.pathname === link.href}
-      <a
-        href={link.href}
-        aria-current={current ? 'page' : undefined}
-        title={link.title}
-        class={[
-          'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs',
-          current
-            ? 'bg-accent-soft text-accent'
-            : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
-        ]}
-      >
-        <link.icon size={14} />
-        {link.label}
-      </a>
-    {/each}
+    {#if showLinks}
+      {#each links as link (link.href)}
+        {@const current = page.url.pathname === link.href}
+        <a
+          href={link.href}
+          aria-current={current ? 'page' : undefined}
+          title={link.title}
+          class={[
+            'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs',
+            current
+              ? 'bg-accent-soft text-accent'
+              : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
+          ]}
+        >
+          <link.icon size={14} />
+          {link.label}
+        </a>
+      {/each}
+    {/if}
   </div>
 </header>

@@ -94,6 +94,30 @@ describe('essais : création, lecture, liste, renommage', () => {
       .expect(400);
   });
 
+  it('change l’étape d’un essai, visible dans la liste, sans toucher au titre', async () => {
+    const essay = await createEssay();
+    expect(essay.stage).toBe('cadrage');
+    const res = await http()
+      .patch(`/api/essays/${essay.id}`)
+      .send({ stage: 'rewrite' })
+      .expect(200);
+    expect(res.body).toMatchObject({ stage: 'rewrite', title: essay.title });
+    const list = (await http().get('/api/essays').expect(200)).body as EssaySummary[];
+    expect(list.find((e) => e.id === essay.id)?.stage).toBe('rewrite');
+    await http().patch(`/api/essays/${essay.id}`).send({ stage: 'fini' }).expect(400);
+    await http().patch(`/api/essays/${essay.id}`).send({}).expect(400);
+  });
+
+  it('lit au cadrage un essai enregistré avant l’ajout des étapes', async () => {
+    const essay = await createEssay();
+    await t.connection
+      .collection('essays')
+      .updateOne({ _id: essay.id as never }, { $unset: { stage: '' } });
+    expect((await http().get(`/api/essays/${essay.id}`).expect(200)).body.stage).toBe('cadrage');
+    const list = (await http().get('/api/essays').expect(200)).body as EssaySummary[];
+    expect(list.find((e) => e.id === essay.id)?.stage).toBe('cadrage');
+  });
+
   it('404 pour un essai inconnu, 400 pour un ID mal formé', async () => {
     await http()
       .get(`/api/essays/${newId('essay')}`)

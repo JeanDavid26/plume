@@ -155,6 +155,9 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 
 ## Interface
 
+- **Palette gris anthracite** plutôt que quasi noire (fond `#17181c`, surfaces `#202126` / `#2a2b31`, texte secondaire `#a3a4ab`) : plus de contraste entre les plans et un texte secondaire plus lisible.
+- **Liste des essais en cartes** : fond surélevé, bordure, icône, titre en 15 px, infos en gris clair ; actions visibles en permanence (atténuées), entières au survol.
+
 - **En-tête** : logo agrandi, « Plume », un séparateur, puis le fil d'Ariane ; marque et fil d'Ariane dans la police des titres, comme les titres de page et de panneau.
 - **Mise en retrait (Réécriture)** : le reste du texte passe en gris moyen (`ink-muted`) plutôt qu'en gris foncé, pour rester lisible et garder le contexte sous les yeux.
 

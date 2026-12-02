@@ -11,19 +11,20 @@
   /* Titres : même sans-serif que le texte, en semi-gras */
   --font-title: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-chrome: #0f1014;
-  --color-surface: #191a1e;
-  --color-surface-raised: #202126;
-  --color-surface-hover: #24252b;
-  --color-line: #26272d;
-  --color-ink: #e6e6e8;
-  --color-ink-muted: #8b8c93;
-  --color-ink-faint: #5d5e66;
+  /* Gris anthracite plutôt que quasi noir : plus de contraste entre les plans, texte plus lisible */
+  --color-chrome: #17181c;
+  --color-surface: #202126;
+  --color-surface-raised: #2a2b31;
+  --color-surface-hover: #313239;
+  --color-line: #383940;
+  --color-ink: #ececee;
+  --color-ink-muted: #a3a4ab;
+  --color-ink-faint: #7a7b83;
   --color-accent: #249a66;
   --color-accent-hover: #2bb177;
-  --color-accent-soft: #1d3b2e;
+  --color-accent-soft: #22432f;
   --color-danger: #e5484d;
-  --color-danger-soft: #3b1d20;
+  --color-danger-soft: #45222a;
   --color-reorder: #8b5cf6;
 }
 

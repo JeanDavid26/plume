@@ -88,7 +88,7 @@
           </button>
         </div>
       {:else}
-        <ul class="-mx-3">
+        <ul class="space-y-2.5">
           {#each list.essays as essay (essay.id)}
             <EssayRow
               {essay}

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { Copy, Pencil, Trash2 } from '@lucide/svelte';
+  import { Copy, FileText, Pencil, Trash2 } from '@lucide/svelte';
   import type { EssaySummary } from '@plume/shared';
   import IconButton from '#lib/components/IconButton.svelte';
   import { formatRelativeDate, formatWordCount, UNTITLED } from '#lib/format.js';
@@ -45,8 +45,14 @@
 <!-- Toute la carte mène à l'essai : le lien du titre est « étiré » sur la carte (::after),
      les boutons d'action passent au-dessus. -->
 <li
-  class="group relative flex items-center gap-3 rounded-md px-3 py-2.5 focus-within:bg-surface-hover hover:bg-surface-hover"
+  class="group relative flex items-center gap-4 rounded-lg border border-line bg-surface-raised px-4 py-3.5 transition-colors focus-within:border-accent/50 focus-within:bg-surface-hover hover:border-accent/50 hover:bg-surface-hover"
 >
+  <span
+    class="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-accent"
+    aria-hidden="true"
+  >
+    <FileText size={18} />
+  </span>
   <div class="min-w-0 flex-1">
     {#if editing}
       <input
@@ -62,20 +68,20 @@
       <a
         href={resolve('/essays/[id]', { id: essay.id })}
         class={[
-          "block truncate text-sm after:absolute after:inset-0 after:rounded-md after:content-['']",
+          "block truncate text-[15px] font-medium after:absolute after:inset-0 after:rounded-lg after:content-['']",
           essay.title ? 'text-ink' : 'text-ink-faint italic',
         ]}
       >
         {essay.title || UNTITLED}
       </a>
     {/if}
-    <p class="mt-0.5 text-xs text-ink-faint">
+    <p class="mt-1 text-xs text-ink-muted">
       {formatWordCount(essay.wordCount)} · modifié {formatRelativeDate(essay.updatedAt)}
     </p>
   </div>
 
   <div
-    class="relative z-10 flex gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+    class="relative z-10 flex gap-0.5 opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
   >
     <IconButton label="Renommer" onclick={startEditing}><Pencil size={15} /></IconButton>
     <IconButton label="Dupliquer" onclick={onduplicate}><Copy size={15} /></IconButton>

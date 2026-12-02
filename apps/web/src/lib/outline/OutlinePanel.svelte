@@ -156,7 +156,7 @@
 
 <div class="flex h-full flex-col">
   <div class="flex items-center justify-between px-4 pt-4 pb-3">
-    <h2 class="font-title text-[15px] font-semibold">Plan</h2>
+    <h2 class="font-title text-base font-semibold">Plan</h2>
     <button
       type="button"
       onclick={toggleAll}
@@ -216,7 +216,7 @@
             onkeydown={(e) => onCardKeydown(e, { kind: 'section', id: section.id })}
             title="Aller à la section (Alt+↑/↓ pour déplacer)"
             class={[
-              'min-w-0 flex-1 rounded text-left font-title text-[13px] leading-snug font-medium',
+              'min-w-0 flex-1 rounded text-left font-title text-sm leading-snug font-medium',
               section.title ? 'text-ink' : 'text-ink-faint italic',
             ]}
           >

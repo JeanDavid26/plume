@@ -62,7 +62,7 @@
 
   <main class="flex-1 p-3 pt-0">
     <div class="mx-auto mt-3 max-w-3xl rounded-lg border border-line bg-surface p-6">
-      <h1 class="mb-4 font-title text-lg font-semibold">Essais</h1>
+      <h1 class="mb-4 font-title text-xl font-semibold">Essais</h1>
 
       {#if list.error}
         <div

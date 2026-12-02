@@ -51,7 +51,8 @@ body {
 }
 
 .essay-prose .section-title {
-  @apply mb-3 font-title text-[15px] font-semibold tracking-tight text-ink;
+  /* Un cran au-dessus du texte (15 px), sans en faire trop */
+  @apply mb-2.5 font-title text-[18px] leading-snug font-semibold tracking-tight text-ink;
 }
 
 .essay-prose p {
@@ -124,6 +125,9 @@ body {
 /* Mode Produce : texte un peu plus grand, rien d'autre à l'écran */
 .produce .essay-prose {
   @apply text-[17px] leading-[1.8];
+}
+.produce .essay-prose .section-title {
+  @apply text-[20px];
 }
 
 /* Mode Réécriture : le reste du texte en retrait, la phrase travaillée en avant */

@@ -35,8 +35,6 @@ Si le message ne tient pas en une phrase, le texte n'est pas encore prêt à êt
 
 **Question de sortie** : si je ne lis que les résumés, est-ce que je comprends le message ?
 
-**Exercice** : écrire le plan d'un texte en cinq phrases au plus, puis le faire lire tel quel (à quelqu'un, ou relire le lendemain).
-
 ## 2. Premier jet (Produce)
 
 **Objectif** : sortir les idées, sans juger.
@@ -49,8 +47,6 @@ Si le message ne tient pas en une phrase, le texte n'est pas encore prêt à êt
 - Écrire comme on l'expliquerait à voix haute au lecteur.
 
 **Question de sortie** : ai-je couvert tout le plan ?
-
-**Exercice** : écrire un paragraphe en dix minutes sans jamais revenir en arrière.
 
 ## 3. Réécriture (Rewrite)
 
@@ -69,8 +65,6 @@ Si le message ne tient pas en une phrase, le texte n'est pas encore prêt à êt
 
 **Question de sortie** : un lecteur pressé comprend-il chaque phrase du premier coup ?
 
-**Exercice** : prendre la phrase la plus longue du texte et en écrire trois variantes plus courtes.
-
 ## 4. Réorganisation (Reorder)
 
 **Objectif** : mettre l'information dans l'ordre où le lecteur en a besoin.
@@ -83,8 +77,6 @@ Si le message ne tient pas en une phrase, le texte n'est pas encore prêt à êt
 - **Les transitions disent le lien** entre deux paragraphes (cause, opposition, conséquence, exemple). S'il n'y a pas de lien, l'un des deux est peut-être en trop.
 
 **Question de sortie** : l'essentiel est-il dans les deux premières lignes ?
-
-**Exercice** : relire uniquement la première phrase de chaque paragraphe. Elles doivent suffire à suivre le texte.
 
 ## Relecture finale
 

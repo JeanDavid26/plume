@@ -1,10 +1,11 @@
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { chunksOf, paragraphsOf } from '../doc-utils.js';
 import { NODE } from '../schema.js';
 
-/** Bloc mis en évidence depuis un panneau (survol d'une carte de l'Outline, par exemple). */
+/** Élément mis en évidence depuis un panneau (carte de l'Outline, note…). */
 export interface HighlightTarget {
-  kind: 'section' | 'paragraph';
+  kind: 'section' | 'paragraph' | 'sentence';
   id: string;
 }
 
@@ -12,6 +13,19 @@ export const highlightKey = new PluginKey<HighlightTarget | null>('highlight');
 
 function decorations(state: EditorState, target: HighlightTarget): DecorationSet {
   const decos: Decoration[] = [];
+  if (target.kind === 'sentence') {
+    for (const p of paragraphsOf(state.doc)) {
+      let pos = p.pos + 1;
+      for (const chunk of chunksOf(p.node)) {
+        const end = pos + chunk.text.length;
+        if (chunk.sentenceId === target.id) {
+          decos.push(Decoration.inline(pos, end, { class: 'is-highlighted-inline' }));
+        }
+        pos = end;
+      }
+    }
+    return DecorationSet.create(state.doc, decos);
+  }
   state.doc.descendants((node, pos) => {
     const matches =
       node.attrs.id === target.id &&

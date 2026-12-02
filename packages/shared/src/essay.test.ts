@@ -5,6 +5,7 @@ import {
   collectIds,
   createEssay,
   duplicateEssay,
+  isOrphanTarget,
   paragraphText,
   toEssaySummary,
 } from './essay.js';
@@ -120,5 +121,17 @@ describe('duplicateEssay', () => {
     expect(idMap.get('es_test0000')).toBe('es_copy0001');
     expect(idMap.get('st_aaaa0001')).toBe(s.id);
     expect(idMap.size).toBe(1 + 1 + 1 + 2);
+  });
+});
+
+describe('isOrphanTarget', () => {
+  it('vérifie l’existence de la cible selon son type', () => {
+    const essay = createEssay({ id: 'es_test0000', now, newId: sequentialIds() });
+    const ids = collectIds(essay);
+    expect(isOrphanTarget({ kind: 'essay', id: 'es_test0000' }, essay.id, ids)).toBe(false);
+    expect(isOrphanTarget({ kind: 'section', id: 'sc_test0001' }, essay.id, ids)).toBe(false);
+    expect(isOrphanTarget({ kind: 'paragraph', id: 'pg_test0002' }, essay.id, ids)).toBe(false);
+    expect(isOrphanTarget({ kind: 'sentence', id: 'st_disparue01' }, essay.id, ids)).toBe(true);
+    expect(isOrphanTarget({ kind: 'essay', id: 'es_autre00001' }, essay.id, ids)).toBe(true);
   });
 });

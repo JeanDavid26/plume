@@ -190,6 +190,9 @@ describe('addSection et blockTextStart', () => {
     const t = essay();
     const pos = blockTextStart(t.state, { kind: 'paragraph', id: 'pg_paragraph03' })!;
     expect(t.state.doc.resolve(pos).parent.textContent).toBe('Troisième.');
+    const sentencePos = blockTextStart(t.state, { kind: 'sentence', id: 'st_aaaaaaaa0002' })!;
+    expect(t.state.doc.textBetween(sentencePos, sentencePos + 5)).toBe('Suite');
+    expect(blockTextStart(t.state, { kind: 'sentence', id: 'st_inconnue01' })).toBeNull();
     const titlePos = blockTextStart(t.state, { kind: 'section', id: 'sc_section0002' })!;
     expect(t.state.doc.resolve(titlePos).parent.textContent).toBe('Corps');
   });

@@ -1,6 +1,7 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { TextSelection, type Command, type EditorState } from '@tiptap/pm/state';
 import type { IdGenerator } from '@plume/shared';
+import { chunksOf, paragraphsOf } from './doc-utils.js';
 import type { MoveTarget } from './outline.js';
 import { NODE } from './schema.js';
 
@@ -116,11 +117,21 @@ export function addSection(newId: IdGenerator): Command {
   };
 }
 
-/** Position du début du texte d'un bloc (titre de section ou paragraphe), ou null. */
+/** Position du début du texte d'une cible (titre de section, paragraphe ou phrase), ou null. */
 export function blockTextStart(
   state: EditorState,
-  target: { kind: 'section' | 'paragraph'; id: string },
-) {
+  target: { kind: 'section' | 'paragraph' | 'sentence'; id: string },
+): number | null {
+  if (target.kind === 'sentence') {
+    for (const p of paragraphsOf(state.doc)) {
+      let pos = p.pos + 1;
+      for (const chunk of chunksOf(p.node)) {
+        if (chunk.sentenceId === target.id) return pos;
+        pos += chunk.text.length;
+      }
+    }
+    return null;
+  }
   if (target.kind === 'section') {
     const section = findSection(state.doc, target.id);
     return section ? section.pos + 2 : null;

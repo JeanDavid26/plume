@@ -2,9 +2,11 @@ import { z } from 'zod';
 import {
   Essay,
   EssaySummary,
+  NoteView,
   type ApplyOpsRequest,
   type CreateEssayRequest,
   type UpdateEssayRequest,
+  type UpsertNoteRequest,
 } from '@plume/shared';
 
 export type Fetch = typeof fetch;
@@ -76,6 +78,11 @@ export function createApi(fetchFn: Fetch = fetch) {
     duplicateEssay: (id: string) => request(fetchFn, 'POST', `/essays/${id}/duplicate`, Essay),
     applyOps: (id: string, body: ApplyOpsRequest) =>
       request(fetchFn, 'POST', `/essays/${id}/ops`, ApplyOpsResult, body),
+    listNotes: (essayId: string) =>
+      request(fetchFn, 'GET', `/notes?essayId=${encodeURIComponent(essayId)}`, NoteView.array()),
+    upsertNote: (id: string, body: UpsertNoteRequest) =>
+      request(fetchFn, 'PUT', `/notes/${id}`, NoteView, body),
+    deleteNote: (id: string) => request(fetchFn, 'DELETE', `/notes/${id}`, NoContent),
   };
 }
 

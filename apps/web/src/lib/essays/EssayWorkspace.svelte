@@ -16,6 +16,18 @@
   import { addSection, applyMove, blockTextStart } from '#lib/editor/structure.js';
   import ModeRail, { type Mode } from '#lib/components/ModeRail.svelte';
   import OutlinePanel from '#lib/outline/OutlinePanel.svelte';
+  import SideRail from '#lib/components/SideRail.svelte';
+  import {
+    cursorContext,
+    EMPTY_CONTEXT,
+    targetText,
+    type CursorContext,
+  } from '#lib/editor/context.js';
+  import { docIds } from '#lib/editor/doc-utils.js';
+  import { EssayNotes } from '#lib/notes/essay-notes.svelte.js';
+  import NotesPanel from '#lib/notes/NotesPanel.svelte';
+  import { noteOutbox } from '#lib/notes/outbox.js';
+  import { isOrphanTarget, type Note, type NoteTarget, type NoteTargetKind } from '@plume/shared';
   import { formatWordCount, UNTITLED } from '#lib/format.js';
   import { draftStore } from '#lib/sync/drafts.js';
   import { EssaySync } from '#lib/sync/essay-sync.svelte.js';
@@ -36,6 +48,93 @@
   /** Incrémenté à chaque modification du document : les vues dérivées se recalculent. */
   let docVersion = $state(0);
   let panel = $state<Mode | null>('outline');
+  let notesOpen = $state(false);
+  let editingNoteId = $state<string | null>(null);
+  let context = $state<CursorContext>(EMPTY_CONTEXT);
+
+  // svelte-ignore state_referenced_locally
+  const notes = new EssayNotes(essayId, createApi(), noteOutbox());
+  void notes.load();
+
+  const ids = $derived.by(() => {
+    void docVersion;
+    return editor ? docIds(editor.state.doc) : null;
+  });
+  const essayMeta = $derived({ id: essayId, title: data.title });
+
+  function isOrphan(note: Note): boolean {
+    // Tant que l'éditeur n'est pas prêt, on ne déclare rien orphelin
+    return ids ? isOrphanTarget(note.target, essayId, ids) : false;
+  }
+
+  function liveText(target: NoteTarget): string | undefined {
+    void docVersion;
+    return editor ? targetText(editor.state.doc, essayMeta, target) : undefined;
+  }
+
+  /** Nombre de notes non orphelines par section ou paragraphe (badges de l'Outline). */
+  const noteCounts = $derived.by(() => {
+    const counts = new Map<string, number>();
+    for (const note of notes.notes) {
+      if ((note.target.kind === 'section' || note.target.kind === 'paragraph') && !isOrphan(note)) {
+        counts.set(note.target.id, (counts.get(note.target.id) ?? 0) + 1);
+      }
+    }
+    return counts;
+  });
+
+  function createNote(kind: NoteTargetKind, id?: string) {
+    const targetId =
+      id ??
+      {
+        sentence: context.sentenceId,
+        paragraph: context.paragraphId,
+        section: context.sectionId,
+        essay: essayId,
+      }[kind];
+    if (!targetId) return;
+    const target: NoteTarget = { kind, id: targetId };
+    const excerpt = liveText(target);
+    const note = notes.create(excerpt === undefined ? target : { ...target, excerpt });
+    notesOpen = true;
+    editingNoteId = note.id;
+  }
+
+  /** Nouvelle note sur l'élément le plus précis sous le curseur (Alt+Maj+N). */
+  function createNoteHere() {
+    const kind: NoteTargetKind = context.sentenceId
+      ? 'sentence'
+      : context.paragraphId
+        ? 'paragraph'
+        : context.sectionId
+          ? 'section'
+          : 'essay';
+    createNote(kind);
+  }
+
+  // Extraits des notes tenus à jour avec le texte de leur cible : une note qui devient
+  // orpheline garde ainsi le dernier état du texte qu'elle commentait.
+  let excerptTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    void docVersion;
+    clearTimeout(excerptTimer);
+    excerptTimer = setTimeout(() => {
+      for (const note of notes.notes) {
+        const text = liveText(note.target);
+        if (text !== undefined && text !== note.target.excerpt && note.target.kind !== 'essay') {
+          notes.update(note.id, { target: { ...note.target, excerpt: text } });
+        }
+      }
+    }, 2000);
+    return () => clearTimeout(excerptTimer);
+  });
+
+  function onWindowKeydown(event: KeyboardEvent) {
+    if (event.altKey && event.shiftKey && event.code === 'KeyN') {
+      event.preventDefault();
+      createNoteHere();
+    }
+  }
 
   const outline = $derived.by(() => {
     void docVersion;
@@ -93,8 +192,13 @@
   // svelte-ignore state_referenced_locally
   if (data.offline) sync.status = 'offline';
 
+  function onselection(e: Editor) {
+    context = cursorContext(e.state);
+  }
+
   function onchange(e: Editor) {
     docVersion++;
+    context = cursorContext(e.state);
     // Comme côté API : les paragraphes seulement, sans les titres de section
     wordCount = paragraphsOf(e.state.doc).reduce((n, p) => n + countWords(p.node.textContent), 0);
     sync.markDirty();
@@ -117,10 +221,17 @@
   onDestroy(() => {
     flushNow();
     sync.dispose();
+    void notes.flush().finally(() => notes.dispose());
   });
 </script>
 
-<svelte:window onbeforeunload={flushNow} />
+<svelte:window
+  onbeforeunload={() => {
+    flushNow();
+    void notes.flush();
+  }}
+  onkeydown={onWindowKeydown}
+/>
 <svelte:document {onvisibilitychange} />
 
 <div class="flex h-screen flex-col">
@@ -161,6 +272,8 @@
           onfocus={focusBlock}
           onmove={move}
           onadd={newSection}
+          {noteCounts}
+          onaddnote={(target) => createNote(target.kind, target.id)}
         />
       </aside>
     {/if}
@@ -173,10 +286,39 @@
             bind:editor
             {onchange}
             {onready}
+            {onselection}
           />
         </div>
       </div>
     </main>
+    {#if notesOpen}
+      <aside
+        class="border-line bg-surface my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border"
+        aria-label="Notes"
+      >
+        <NotesPanel
+          notes={notes.notes}
+          status={notes.status}
+          pendingCount={notes.pendingCount}
+          {context}
+          {essayId}
+          bind:editingId={editingNoteId}
+          {isOrphan}
+          {liveText}
+          oncreate={(kind) => createNote(kind)}
+          onchange={(id, body) => notes.update(id, { body })}
+          onremove={(id) => notes.remove(id)}
+          onhover={highlight}
+          ongoto={focusBlock}
+          onclose={() => (notesOpen = false)}
+        />
+      </aside>
+    {/if}
+    <SideRail
+      {notesOpen}
+      notesCount={notes.notes.length}
+      ontoggle={() => (notesOpen = !notesOpen)}
+    />
   </div>
 
   <footer class="text-ink-faint pointer-events-none fixed right-6 bottom-5 text-xs">

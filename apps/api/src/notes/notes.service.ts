@@ -1,8 +1,20 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientSession, Model } from 'mongoose';
-import { newId, type Note } from '@plume/shared';
-import { fromIso } from '../common/dates';
+import {
+  collectIds,
+  isOrphanTarget,
+  newId,
+  Note,
+  OWNER_ID,
+  type Essay,
+  type EssayIds,
+  type ListNotesQuery,
+  type NoteView,
+  type UpsertNoteRequest,
+} from '@plume/shared';
+import { fromIso, toIso } from '../common/dates';
+import { ESSAY_MODEL, type EssayDoc } from '../essays/essay.schema';
 import { NOTE_MODEL, type NoteDoc } from './note.schema';
 
 export function noteToDoc(note: Note): NoteDoc {
@@ -10,13 +22,66 @@ export function noteToDoc(note: Note): NoteDoc {
   return { _id: id, ...rest, createdAt: fromIso(createdAt), updatedAt: fromIso(updatedAt) };
 }
 
+export function noteFromDoc(doc: NoteDoc): Note {
+  const { _id, createdAt, updatedAt, ...rest } = doc;
+  // Zod retire les champs de stockage et garantit la forme renvoyée par l'API
+  return Note.parse({ id: _id, ...rest, createdAt: toIso(createdAt), updatedAt: toIso(updatedAt) });
+}
+
 /**
- * Accès à la collection des notes. Le contrôleur REST arrive avec la feature Notes ;
- * ce service sert déjà au module essays (save for later, suppression, duplication).
+ * Notes d'un essai. Le statut « orpheline » (cible disparue) est calculé à la lecture à
+ * partir de l'essai enregistré, jamais stocké : une note ne se perd jamais, et elle se
+ * rattache d'elle-même si sa cible revient (undo).
  */
 @Injectable()
 export class NotesService {
-  constructor(@InjectModel(NOTE_MODEL) private readonly noteModel: Model<NoteDoc>) {}
+  constructor(
+    @InjectModel(NOTE_MODEL) private readonly noteModel: Model<NoteDoc>,
+    @InjectModel(ESSAY_MODEL) private readonly essayModel: Model<EssayDoc>,
+  ) {}
+
+  async list(query: ListNotesQuery): Promise<NoteView[]> {
+    const ids = await this.essayIds(query.essayId);
+    const filter: Record<string, string> = { essayId: query.essayId };
+    if (query.kind) filter['target.kind'] = query.kind;
+    if (query.targetId) filter['target.id'] = query.targetId;
+    const docs = await this.noteModel.find(filter).sort({ createdAt: 1 }).lean();
+    return docs.map((doc) => this.view(noteFromDoc(doc), ids));
+  }
+
+  /** Création ou mise à jour (idempotent) ; la date de création est conservée. */
+  async upsert(id: string, input: UpsertNoteRequest): Promise<NoteView> {
+    const ids = await this.essayIds(input.essayId);
+    const existing = await this.noteModel.findById(id).lean();
+    if (existing && existing.essayId !== input.essayId) {
+      throw new BadRequestException(`La note ${id} appartient à un autre essai`);
+    }
+    const now = new Date().toISOString();
+    const note: Note = {
+      id,
+      ownerId: OWNER_ID,
+      ...input,
+      createdAt: existing ? toIso(existing.createdAt) : now,
+      updatedAt: now,
+    };
+    await this.noteModel.replaceOne({ _id: id }, noteToDoc(note), { upsert: true });
+    return this.view(note, ids);
+  }
+
+  /** Idempotent. */
+  async remove(id: string): Promise<void> {
+    await this.noteModel.deleteOne({ _id: id });
+  }
+
+  private view(note: Note, ids: EssayIds): NoteView {
+    return { ...note, orphan: isOrphanTarget(note.target, note.essayId, ids) };
+  }
+
+  private async essayIds(essayId: string): Promise<EssayIds> {
+    const essay = await this.essayModel.findById(essayId, { sections: 1 }).lean();
+    if (!essay) throw new NotFoundException(`Essai ${essayId} introuvable`);
+    return collectIds({ sections: essay.sections } as Pick<Essay, 'sections'> as Essay);
+  }
 
   /** Création ou remplacement idempotent (rejeu de la file hors ligne). */
   async upsertMany(notes: readonly Note[], session: ClientSession): Promise<void> {

@@ -90,6 +90,19 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Compteur de mots** : les paragraphes seulement, comme côté API (les titres de section ne comptent pas).
 - **Entrée en fin de titre** va dans le premier paragraphe s'il est vide, au lieu d'en créer un autre.
 
+## Choix par défaut (étape 7 : Notes)
+
+- **API** : `GET /notes?essayId=…[&kind=…][&targetId=…]`, `PUT /notes/:id` (création ou mise à jour idempotente, ID généré par le client, date de création conservée), `DELETE /notes/:id` (idempotent). Une note ne peut pas changer d'essai.
+- **Statut orphelin calculé des deux côtés** : par l'API à partir de l'essai enregistré, et par le client à partir du document en cours d'édition, pour qu'il change immédiatement (suppression de la phrase, puis rattachement après un undo).
+- **Extrait de la cible tenu à jour** (2 s après une modification du texte) : une note qui devient orpheline montre le dernier état du texte qu'elle commentait.
+- **File locale des notes** (IndexedDB, base `plume-notes`, distincte de celle des brouillons car idb-keyval ne gère qu'un magasin par base) : chaque modification y est écrite puis envoyée ; la dernière modification d'une note remplace la précédente ; rejeu au démarrage et au retour en ligne, avec un délai croissant entre les essais.
+- **La liste des notes est en `$state.raw`** : des objets simples, sans proxys réactifs. Les proxys ne passent pas le clonage d'IndexedDB dans le navigateur (Node, lui, les accepte, ce qui masquait le problème en test unitaire) ; un test e2e couvre le cas.
+- **Rendu markdown maison et sûr** (échappement avant toute transformation, liens http(s)/mailto seulement) plutôt qu'une bibliothèque plus l'assainissement du HTML : les notes n'ont besoin que d'un markdown simple.
+- **Panneau à droite** avec son rail : vue « Contexte » (notes de la phrase, du paragraphe et de la section sous le curseur, plus celles de l'essai) ou « Toutes », puis les orphelines. La note en cours d'édition reste visible même hors contexte.
+- **Création** : boutons Phrase / Paragraphe / Section / Essai selon la position du curseur, Alt+Maj+N (élément le plus précis sous le curseur), ou bouton sur une carte de l'Outline, qui affiche aussi le nombre de notes.
+- **Survol d'une note** : sa cible est mise en évidence dans l'éditeur (phrase en surbrillance ambrée, bloc en vert).
+- **Lint** : règle `svelte/prefer-svelte-reactivity` désactivée (faux positifs sur les collections locales non réactives) ; préfixe `_` accepté pour les variables volontairement ignorées.
+
 ## Interface
 
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

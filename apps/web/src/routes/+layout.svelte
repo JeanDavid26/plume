@@ -3,15 +3,24 @@
   import { onMount } from 'svelte';
   import favicon from '#lib/assets/favicon.svg';
   import { createApi } from '#lib/api/client.js';
+  import { noteOutbox, replayNoteOutbox } from '#lib/notes/outbox.js';
   import { draftStore } from '#lib/sync/drafts.js';
   import { replayDrafts } from '#lib/sync/replay.js';
   import type { LayoutProps } from './$types';
 
   let { children }: LayoutProps = $props();
 
-  // Brouillons restés en attente (API coupée, onglet fermé…) : renvoyés au démarrage
-  // et au retour en ligne. Les essais ouverts gèrent leur propre sauvegarde.
-  const replay = () => void replayDrafts(draftStore(), createApi()).catch(() => undefined);
+  // Brouillons et notes restés en attente (API coupée, onglet fermé…) : renvoyés au
+  // démarrage et au retour en ligne. Les essais ouverts gèrent leur propre sauvegarde ;
+  // les notes, idempotentes, peuvent être renvoyées par les deux sans risque. Les
+  // brouillons d'abord : une note peut viser une phrase qu'ils créent.
+  const replay = () => {
+    const api = createApi();
+    void replayDrafts(draftStore(), api)
+      .catch(() => undefined)
+      .then(() => replayNoteOutbox(noteOutbox(), api))
+      .catch(() => undefined);
+  };
   onMount(replay);
 </script>
 

@@ -1,5 +1,5 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
-import type { IdChunk } from '@plume/shared';
+import type { EssayIds, IdChunk } from '@plume/shared';
 import { NODE } from './schema.js';
 
 export interface PositionedNode {
@@ -59,5 +59,16 @@ export function sentenceIdsOf(paragraph: PMNode): Set<string> {
     const id = sentenceIdOf(child);
     if (id) ids.add(id);
   });
+  return ids;
+}
+
+/** IDs ciblables présents dans le document (statut orphelin des notes, côté client). */
+export function docIds(doc: PMNode): EssayIds {
+  const ids: EssayIds = { sections: new Set(), paragraphs: new Set(), sentences: new Set() };
+  doc.forEach((section) => ids.sections.add(String(section.attrs.id)));
+  for (const p of paragraphsOf(doc)) {
+    ids.paragraphs.add(p.id);
+    for (const id of sentenceIdsOf(p.node)) ids.sentences.add(id);
+  }
   return ids;
 }

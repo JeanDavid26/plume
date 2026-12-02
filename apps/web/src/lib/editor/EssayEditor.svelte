@@ -12,6 +12,7 @@
     editor = $bindable(),
     onchange,
     onready,
+    onselection,
   }: {
     initialContent: EssayContent;
     showSentences?: boolean;
@@ -20,6 +21,8 @@
     onchange?: (editor: Editor) => void;
     /** L'éditeur est prêt, contenu initial chargé. */
     onready?: (editor: Editor) => void;
+    /** Le curseur ou la sélection a bougé. */
+    onselection?: (editor: Editor) => void;
   } = $props();
 
   let element: HTMLDivElement;
@@ -33,6 +36,7 @@
         attributes: { class: 'essay-prose', lang: 'fr', spellcheck: 'true' },
       },
       onUpdate: ({ editor }) => onchange?.(editor),
+      onSelectionUpdate: ({ editor }) => onselection?.(editor),
     });
     editor = instance;
     onready?.(instance);

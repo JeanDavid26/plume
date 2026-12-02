@@ -89,3 +89,34 @@ body {
   @apply bg-accent-soft rounded-sm;
   box-shadow: 0 0 0 6px var(--color-accent-soft);
 }
+
+/* Phrase mise en évidence (survol d'une note) */
+.essay-prose .is-highlighted-inline {
+  @apply rounded-sm bg-amber-500/20;
+}
+
+/* Rendu markdown des notes */
+.note-body p + p,
+.note-body ul,
+.note-body ol,
+.note-body blockquote {
+  @apply mt-1.5;
+}
+.note-body ul {
+  @apply list-disc pl-4;
+}
+.note-body ol {
+  @apply list-decimal pl-4;
+}
+.note-body blockquote {
+  @apply border-line text-ink-muted border-l-2 pl-2;
+}
+.note-body code {
+  @apply bg-chrome rounded px-1 font-mono text-[12px];
+}
+.note-body a {
+  @apply text-accent underline;
+}
+.note-body h4 {
+  @apply font-semibold;
+}

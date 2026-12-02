@@ -1,7 +1,15 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { ChevronDown, ChevronsDownUp, ChevronsUpDown, GripVertical, Plus } from '@lucide/svelte';
+  import {
+    ChevronDown,
+    ChevronsDownUp,
+    ChevronsUpDown,
+    GripVertical,
+    MessageSquarePlus,
+    Plus,
+    StickyNote,
+  } from '@lucide/svelte';
   import { stepTarget, type MoveTarget, type OutlineSection } from '../editor/outline.js';
   import type { HighlightTarget } from '../editor/plugins/highlight.js';
   import { UNTITLED } from '../format.js';
@@ -13,6 +21,8 @@
     onfocus,
     onmove,
     onadd,
+    noteCounts = new Map(),
+    onaddnote,
   }: {
     outline: OutlineSection[];
     /** Survol d'une carte : mettre le bloc en évidence dans l'éditeur (null : plus rien). */
@@ -21,6 +31,9 @@
     onfocus: (target: HighlightTarget) => void;
     onmove: (target: MoveTarget) => void;
     onadd: () => void;
+    /** Nombre de notes rattachées à chaque section ou paragraphe (par ID). */
+    noteCounts?: ReadonlyMap<string, number>;
+    onaddnote?: (target: HighlightTarget) => void;
   } = $props();
 
   const collapsed = new SvelteSet<string>();
@@ -114,6 +127,29 @@
 
 <svelte:window onkeydown={onWindowKeydown} />
 
+{#snippet noteTools(target: HighlightTarget)}
+  {@const count = noteCounts.get(target.id) ?? 0}
+  {#if count > 0}
+    <span
+      class="flex items-center gap-0.5 rounded border border-amber-500/40 px-1 text-[10px] text-amber-400"
+      title={`${count} note${count > 1 ? 's' : ''}`}
+    >
+      <StickyNote size={10} />{count}
+    </span>
+  {/if}
+  {#if onaddnote}
+    <button
+      type="button"
+      aria-label="Ajouter une note"
+      title="Ajouter une note"
+      onclick={() => onaddnote(target)}
+      class="text-ink-faint hover:text-ink grid size-5 place-items-center rounded opacity-0 group-hover/card:opacity-100 focus:opacity-100"
+    >
+      <MessageSquarePlus size={12} />
+    </button>
+  {/if}
+{/snippet}
+
 <div class="flex h-full flex-col">
   <div class="flex items-center justify-between px-4 pt-4 pb-3">
     <h2 class="font-mono text-[15px]">Plan</h2>
@@ -158,7 +194,7 @@
         ]}
       >
         <div
-          class="group flex items-start gap-1 px-2 py-2"
+          class="group group/card flex items-start gap-1 px-2 py-2"
           role="presentation"
           onmouseenter={() => !dragging && onhover({ kind: 'section', id: section.id })}
           onmouseleave={() => onhover(null)}
@@ -182,6 +218,9 @@
           >
             <span class="line-clamp-2">{section.title || UNTITLED}</span>
           </button>
+          <span class="flex shrink-0 items-center gap-1">
+            {@render noteTools({ kind: 'section', id: section.id })}
+          </span>
           <button
             type="button"
             onclick={() => toggle(section.id)}
@@ -208,7 +247,7 @@
                 onmouseenter={() => !dragging && onhover({ kind: 'paragraph', id: paragraph.id })}
                 onmouseleave={() => onhover(null)}
                 class={[
-                  'hover:border-accent hover:bg-surface-hover rounded border-l-2 border-transparent',
+                  'group/card hover:border-accent hover:bg-surface-hover relative rounded border-l-2 border-transparent',
                   dragging?.id === paragraph.id && 'opacity-40',
                   hintClass('paragraph', paragraph.id),
                 ]}
@@ -224,10 +263,13 @@
                     paragraph.empty ? 'text-ink-faint italic' : 'text-ink-muted',
                   ]}
                 >
-                  <span class="line-clamp-3">
+                  <span class="line-clamp-3 pr-8">
                     {paragraph.empty ? 'Paragraphe vide' : paragraph.summary}
                   </span>
                 </button>
+                <span class="absolute top-1 right-1 flex items-center gap-1">
+                  {@render noteTools({ kind: 'paragraph', id: paragraph.id })}
+                </span>
               </li>
             {/each}
           </ol>

@@ -163,3 +163,21 @@ export function duplicateEssay(
     idMap,
   };
 }
+
+/** Vrai si la cible d'une note n'existe plus dans l'essai (la note est alors « orpheline »). */
+export function isOrphanTarget(
+  target: { kind: 'essay' | 'section' | 'paragraph' | 'sentence'; id: string },
+  essayId: string,
+  ids: EssayIds,
+): boolean {
+  switch (target.kind) {
+    case 'essay':
+      return target.id !== essayId;
+    case 'section':
+      return !ids.sections.has(target.id);
+    case 'paragraph':
+      return !ids.paragraphs.has(target.id);
+    case 'sentence':
+      return !ids.sentences.has(target.id);
+  }
+}

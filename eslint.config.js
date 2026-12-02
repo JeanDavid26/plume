@@ -24,7 +24,14 @@ export default ts.config(
   {
     languageOptions: { globals: { ...globals.node } },
     rules: {
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      // Signale toute Map/Set/Date créée dans un fichier Svelte, y compris les collections
+      // locales et non réactives (minuteurs, calculs temporaires) : trop de faux positifs.
+      // L'état réactif du projet passe par $state / $state.raw, remplacé en entier.
+      'svelte/prefer-svelte-reactivity': 'off',
     },
   },
   {

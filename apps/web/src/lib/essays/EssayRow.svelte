@@ -42,8 +42,10 @@
   }
 </script>
 
+<!-- Toute la carte mène à l'essai : le lien du titre est « étiré » sur la carte (::after),
+     les boutons d'action passent au-dessus. -->
 <li
-  class="group flex items-center gap-3 rounded-md px-3 py-2.5 focus-within:bg-surface-hover hover:bg-surface-hover"
+  class="group relative flex items-center gap-3 rounded-md px-3 py-2.5 focus-within:bg-surface-hover hover:bg-surface-hover"
 >
   <div class="min-w-0 flex-1">
     {#if editing}
@@ -59,7 +61,10 @@
     {:else}
       <a
         href={resolve('/essays/[id]', { id: essay.id })}
-        class={['block truncate text-sm', essay.title ? 'text-ink' : 'text-ink-faint italic']}
+        class={[
+          "block truncate text-sm after:absolute after:inset-0 after:rounded-md after:content-['']",
+          essay.title ? 'text-ink' : 'text-ink-faint italic',
+        ]}
       >
         {essay.title || UNTITLED}
       </a>
@@ -70,7 +75,7 @@
   </div>
 
   <div
-    class="flex gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+    class="relative z-10 flex gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
   >
     <IconButton label="Renommer" onclick={startEditing}><Pencil size={15} /></IconButton>
     <IconButton label="Dupliquer" onclick={onduplicate}><Copy size={15} /></IconButton>

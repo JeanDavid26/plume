@@ -1,0 +1,29 @@
+# Décisions
+
+Choix pris en cours de route, avec leur raison. Les décisions structurelles ont été validées avant d'être appliquées.
+
+## Validées
+
+- **IDs de phrase portés par un mark ProseMirror** `sentence{id}` (`inclusive: true`). Les IDs voyagent avec le texte (copier-coller, drag, undo) sans les problèmes d'édition d'un node inline. La re-segmentation (`Intl.Segmenter`, debounce ~300 ms) passe par des transactions hors historique. Les IDs dupliqués (copier-coller interne, `splitBlock`) sont régénérés.
+- **Réconciliation** : chevauchement des anciens IDs par segment (position exacte grâce aux marks), puis similarité de texte contre les phrases supprimées récemment, sinon un nouvel ID.
+- **Structure embarquée dans le document `essays`** plutôt qu'une collection par niveau : un essai reste très loin de la limite de 16 Mo.
+- **Sauvegardes par lots d'opérations ciblées** (`setStructure`, `setParagraph`, `addVariant`, …) via `POST /essays/:id/ops`, appliquées par une fonction pure `applyOps` partagée entre le front et l'API, dans une transaction Mongo.
+- **Statut « orpheline » des notes calculé à la lecture**, jamais stocké : un undo qui fait revenir la cible rattache la note tout seul.
+- **Mise en forme inline (gras, italique, souligné)** : chaque variante est stockée en `runs: [{ text, marks }]`.
+- **Les notes gardent un extrait de leur cible** (`target.excerpt`) pour qu'une note orpheline garde son contexte.
+
+## Choix par défaut (étape 0)
+
+- **TypeScript 6.0** et non 7 : svelte-check et typescript-eslint ne supportent pas encore TypeScript 7.
+- **API en CommonJS**, comme le template officiel NestJS 12 (les paquets Nest sont ESM et chargés via `require(esm)`). Jest tourne avec `--experimental-vm-modules`, comme dans ce template.
+- **`@plume/shared` consommé depuis `dist/`** (compilé en ESM) plutôt que depuis les sources : une seule résolution pour Vite, Nest et Jest. Les scripts racine le compilent avant `dev`, `test` et `typecheck`.
+- **ESLint + Prettier pour tout le monorepo** (le template Nest propose oxlint) : une seule configuration, qui gère aussi les fichiers Svelte.
+- **Proxy Vite `/api` vers l'API** : pas de CORS à configurer.
+- **`adapter-node`** pour SvelteKit : usage local, `node build` suffit.
+- **`@parcel/watcher` sans script d'installation** (`allowBuilds: false`) : dépendance optionnelle de Jest, livrée avec des binaires précompilés.
+- **Section dont le titre peut être vide** (introduction sans titre) ; un essai a toujours au moins une section.
+- **Résumé d'un paragraphe dans l'Outline** : sa première phrase tronquée, sans champ éditable.
+- **Suppression d'un essai définitive**, avec ses notes, après confirmation.
+- **Les variantes d'une phrase supprimée disparaissent avec elle** ; les notes liées deviennent orphelines.
+- **Undo/redo** : celui de ProseMirror, limité à la session.
+- **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

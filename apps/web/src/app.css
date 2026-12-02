@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+
+/*
+ * Jetons de design (thème sombre inspiré de docs/ux-reference).
+ * chrome  : barre du haut et rails d'icônes
+ * surface : panneaux et zone d'écriture
+ */
+@theme {
+  --color-chrome: #0f1014;
+  --color-surface: #191a1e;
+  --color-surface-raised: #202126;
+  --color-line: #26272d;
+  --color-ink: #e6e6e8;
+  --color-ink-muted: #8b8c93;
+  --color-accent: #249a66;
+  --color-accent-soft: #1d3b2e;
+  --color-reorder: #8b5cf6;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-chrome text-ink antialiased;
+}

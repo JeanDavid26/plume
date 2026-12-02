@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+.svelte-kit/
+.turbo/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+.DS_Store
+vite.config.ts.timestamp-*

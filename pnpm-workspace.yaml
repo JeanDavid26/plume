@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# @parcel/watcher (via jest-haste-map) est livré avec des binaires précompilés :
+# son script d'installation n'est pas nécessaire.
+allowBuilds:
+  '@parcel/watcher': false

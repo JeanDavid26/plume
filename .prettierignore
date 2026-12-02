@@ -1,0 +1,7 @@
+node_modules
+dist
+build
+coverage
+.svelte-kit
+pnpm-lock.yaml
+docs/ux-reference

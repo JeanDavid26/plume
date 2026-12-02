@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { GripVertical } from '@lucide/svelte';
+  import { Archive, GripVertical } from '@lucide/svelte';
   import type { SentenceOutlineSection } from '../editor/outline.js';
   import type { HighlightTarget } from '../editor/plugins/highlight.js';
   import { UNTITLED } from '../format.js';
@@ -18,11 +18,14 @@
     onmove,
     onhover,
     onfocus,
+    onsaveforlater,
   }: {
     sections: SentenceOutlineSection[];
     onmove: (target: ReorderTarget) => void;
     onhover: (target: HighlightTarget | null) => void;
     onfocus: (target: HighlightTarget) => void;
+    /** Mettre une phrase ou un paragraphe de côté (dans une note). */
+    onsaveforlater?: (target: { kind: 'sentence' | 'paragraph'; id: string }) => void;
   } = $props();
 
   let dragging = $state<ReorderItem | null>(null);
@@ -184,6 +187,17 @@
                 >
                   Paragraphe {index + 1}
                 </button>
+                {#if onsaveforlater && paragraph.sentences.length > 0}
+                  <button
+                    type="button"
+                    aria-label="Mettre le paragraphe de côté"
+                    title="Mettre le paragraphe de côté dans une note"
+                    onclick={() => onsaveforlater({ kind: 'paragraph', id: paragraph.id })}
+                    class="hover:text-ink grid size-5 place-items-center rounded"
+                  >
+                    <Archive size={11} />
+                  </button>
+                {/if}
               </div>
               {#if paragraph.sentences.length === 0}
                 <p class="text-ink-faint px-2 py-1 text-xs italic">Paragraphe vide</p>
@@ -206,7 +220,7 @@
                         !dragging && onhover({ kind: 'sentence', id: sentence.id })}
                       onmouseleave={() => onhover(null)}
                       class={[
-                        'hover:border-reorder hover:bg-surface-hover rounded border-l-2 border-transparent',
+                        'group/sentence hover:border-reorder hover:bg-surface-hover relative rounded border-l-2 border-transparent',
                         isDragged(sentence.id) && 'opacity-40',
                         hintClass('sentence', sentence.id),
                       ]}
@@ -221,6 +235,17 @@
                       >
                         <span class="line-clamp-3">{sentence.text.trim()}</span>
                       </button>
+                      {#if onsaveforlater}
+                        <button
+                          type="button"
+                          aria-label="Mettre la phrase de côté"
+                          title="Mettre la phrase de côté dans une note"
+                          onclick={() => onsaveforlater({ kind: 'sentence', id: sentence.id })}
+                          class="text-ink-faint hover:text-ink absolute top-1 right-1 grid size-5 place-items-center rounded opacity-0 group-hover/sentence:opacity-100 focus:opacity-100"
+                        >
+                          <Archive size={11} />
+                        </button>
+                      {/if}
                     </li>
                   {/each}
                 </ol>

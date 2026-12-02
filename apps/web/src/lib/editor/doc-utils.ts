@@ -1,5 +1,5 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
-import type { EssayIds, IdChunk } from '@plume/shared';
+import { normalizeRuns, type EssayIds, type IdChunk, type Run } from '@plume/shared';
 import { NODE } from './schema.js';
 
 export interface PositionedNode {
@@ -71,4 +71,16 @@ export function docIds(doc: PMNode): EssayIds {
     for (const id of sentenceIdsOf(p.node)) ids.sentences.add(id);
   }
   return ids;
+}
+
+/** Texte formaté d'un paragraphe (toutes ses phrases, sans les marks de phrase). */
+export function paragraphRuns(paragraph: PMNode): Run[] {
+  const runs: Run[] = [];
+  paragraph.forEach((child) => {
+    runs.push({
+      text: child.text ?? '',
+      marks: child.marks.map((m) => m.type.name).filter((n) => n !== 'sentence') as Run['marks'],
+    });
+  });
+  return normalizeRuns(runs);
 }

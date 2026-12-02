@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PenLine, Plus } from '@lucide/svelte';
+  import { Archive, PenLine, Plus } from '@lucide/svelte';
   import type { SentenceOutlineSection } from '../editor/outline.js';
   import { UNTITLED } from '../format.js';
   import type { VariantView } from './variants.svelte.js';
@@ -16,6 +16,7 @@
     onedit,
     onactivate,
     onpreview,
+    onsaveforlater,
   }: {
     sections: SentenceOutlineSection[];
     /** Phrase travaillée (celle du curseur). */
@@ -29,6 +30,8 @@
     onedit: (sentenceId: string, variantId: string, text: string) => void;
     onactivate: (sentenceId: string, variantId: string) => void;
     onpreview: (sentenceId: string, variantId: string | null) => void;
+    /** Mettre la phrase de côté (dans une note). */
+    onsaveforlater?: (sentenceId: string) => void;
   } = $props();
 
   let list: HTMLElement;
@@ -77,6 +80,16 @@
                           <span>
                             {view.variants.length} variante{view.variants.length > 1 ? 's' : ''}
                           </span>
+                          {#if onsaveforlater}
+                            <button
+                              type="button"
+                              onclick={() => onsaveforlater(sentence.id)}
+                              title="Mettre la phrase de côté dans une note (Ctrl+Alt+L)"
+                              class="hover:bg-surface-hover hover:text-ink flex items-center gap-1 rounded px-1"
+                            >
+                              <Archive size={11} /> Mettre de côté
+                            </button>
+                          {/if}
                         </div>
                         {#each view.variants as variant (variant.id)}
                           <VariantRow

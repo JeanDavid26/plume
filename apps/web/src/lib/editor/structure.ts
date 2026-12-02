@@ -139,3 +139,27 @@ export function blockTextStart(
   const paragraph = findParagraph(state.doc, target.id);
   return paragraph ? paragraph.pos + 1 : null;
 }
+
+/**
+ * Retire un paragraphe. S'il était le seul de sa section, il est remplacé par un paragraphe
+ * vide (le schéma en exige un). Annulable.
+ */
+export function removeParagraph(id: string, newId: IdGenerator): Command {
+  return (state, dispatch) => {
+    const source = findParagraph(state.doc, id);
+    if (!source) return false;
+    if (dispatch) {
+      const end = source.pos + source.node.nodeSize;
+      const tr =
+        source.section.node.childCount === 2
+          ? state.tr.replaceWith(
+              source.pos,
+              end,
+              state.schema.nodes.paragraph!.create({ id: newId('paragraph') }),
+            )
+          : state.tr.delete(source.pos, end);
+      dispatch(tr.scrollIntoView());
+    }
+    return true;
+  };
+}

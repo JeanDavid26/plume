@@ -26,6 +26,11 @@
   import RewritePanel from '#lib/variants/RewritePanel.svelte';
   import ReorderPanel from '#lib/reorder/ReorderPanel.svelte';
   import { applyReorder, type ReorderTarget } from '#lib/reorder/moves.js';
+  import { removeSentence } from '#lib/editor/sentence-move.js';
+  import { removeParagraph } from '#lib/editor/structure.js';
+  import { runsToMarkdown } from '#lib/editor/markdown-export.js';
+  import { paragraphRuns } from '#lib/editor/doc-utils.js';
+  import Toast from '#lib/components/Toast.svelte';
   import { runsForActivation, SentenceVariants } from '#lib/variants/variants.svelte.js';
   import type { VariantSets } from '#lib/sync/drafts.js';
   import SideRail from '#lib/components/SideRail.svelte';
@@ -41,6 +46,8 @@
   import { noteOutbox } from '#lib/notes/outbox.js';
   import {
     isOrphanTarget,
+    newId as makeId,
+    OWNER_ID,
     runsToText,
     textToRuns,
     type EssayOp,
@@ -251,6 +258,50 @@
     }
   });
 
+  // ---------- Save for later : envoyer une phrase ou un paragraphe dans une note ----------
+
+  let toast = $state<string | null>(null);
+
+  /**
+   * Met une phrase ou un paragraphe de côté : son texte devient une note de l'essai et il
+   * est retiré du document. La note part dans le même lot d'opérations que le retrait, donc
+   * dans la même transaction côté serveur : le texte ne peut pas disparaître sans sa note.
+   */
+  function saveForLater(target: { kind: 'sentence' | 'paragraph'; id: string }) {
+    if (!editor) return;
+    const runs =
+      target.kind === 'sentence'
+        ? sentenceRuns(editor.state, target.id)
+        : paragraphRuns(
+            paragraphsOf(editor.state.doc).find((p) => p.id === target.id)?.node ??
+              editor.state.schema.nodes.paragraph!.create(),
+          );
+    const body = runsToMarkdown(runs).trim();
+    if (!body) return;
+    const now = new Date().toISOString();
+    const note: Note = {
+      id: makeId('note'),
+      ownerId: OWNER_ID,
+      essayId,
+      target: { kind: 'essay', id: essayId },
+      body,
+      origin: { type: 'savedForLater', fromKind: target.kind, fromId: target.id },
+      createdAt: now,
+      updatedAt: now,
+    };
+    highlight(null);
+    // D'abord la note dans la file (après l'état actuel du texte), puis le retrait
+    sync.recordOps([{ type: 'saveForLater', note }]);
+    notes.addLocal(note);
+    const command =
+      target.kind === 'sentence' ? removeSentence(target.id) : removeParagraph(target.id, newId);
+    command(editor.state, editor.view.dispatch);
+    toast =
+      target.kind === 'sentence'
+        ? 'Phrase mise de côté dans les notes'
+        : 'Paragraphe mis de côté dans les notes';
+  }
+
   // ---------- Mode Produce : rédaction plein écran, sans distraction ----------
 
   let produce = $state(false);
@@ -295,6 +346,13 @@
       event.preventDefault();
       if (produce) exitProduce();
       else enterProduce();
+      return;
+    }
+    if (event.ctrlKey && event.altKey && event.code === 'KeyL') {
+      // Ctrl+Alt+L : la phrase sous le curseur ; avec Maj, son paragraphe
+      event.preventDefault();
+      const id = event.shiftKey ? context.paragraphId : context.sentenceId;
+      if (id) saveForLater({ kind: event.shiftKey ? 'paragraph' : 'sentence', id });
       return;
     }
     if (event.ctrlKey && event.altKey && event.code === 'KeyR') {
@@ -468,6 +526,7 @@
           onadd={newSection}
           {noteCounts}
           onaddnote={(target) => createNote(target.kind, target.id)}
+          onsaveforlater={(id) => saveForLater({ kind: 'paragraph', id })}
         />
       </aside>
     {/if}
@@ -487,6 +546,7 @@
           onedit={editVariant}
           onactivate={activateVariant}
           onpreview={previewVariant}
+          onsaveforlater={(id) => saveForLater({ kind: 'sentence', id })}
         />
       </aside>
     {/if}
@@ -500,6 +560,7 @@
           onmove={reorder}
           onhover={highlight}
           onfocus={focusReorderItem}
+          onsaveforlater={saveForLater}
         />
       </aside>
     {/if}
@@ -555,6 +616,14 @@
       />
     {/if}
   </div>
+
+  {#if toast}
+    <Toast
+      message={toast}
+      action={produce ? undefined : { label: 'Afficher', run: () => (notesOpen = true) }}
+      ondismiss={() => (toast = null)}
+    />
+  {/if}
 
   {#if produce && produceHint}
     <p

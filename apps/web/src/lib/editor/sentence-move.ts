@@ -113,3 +113,21 @@ export function moveSentence(id: string, paragraphId: string, beforeId: string |
     return true;
   };
 }
+
+/** Retire une phrase de son paragraphe (le paragraphe reste, même vide). Annulable. */
+export function removeSentence(id: string): Command {
+  return (state, dispatch) => {
+    const source = findSentence(paragraphsOf(state.doc), id);
+    if (!source) return false;
+    if (dispatch) {
+      const groups = normalizeSpacing(source.groups.filter((_, i) => i !== source.index));
+      const p = source.paragraph;
+      dispatch(
+        state.tr
+          .replaceWith(p.pos + 1, p.pos + 1 + p.node.content.size, fragmentOf(groups))
+          .scrollIntoView(),
+      );
+    }
+    return true;
+  };
+}

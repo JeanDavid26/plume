@@ -83,6 +83,15 @@ export class EssayNotes {
     return note;
   }
 
+  /**
+   * Ajoute une note déjà transmise par un autre canal (save for later : elle part avec le
+   * lot d'opérations de l'essai, dans la même transaction que le retrait du texte).
+   */
+  addLocal(note: Note): void {
+    if (this.notes.some((n) => n.id === note.id)) return;
+    this.notes = [...this.notes, note];
+  }
+
   /** Modifie une note ; l'envoi attend une courte pause de frappe. */
   update(id: string, patch: Partial<Pick<Note, 'body' | 'target'>>): void {
     const note = this.notes.find((n) => n.id === id);

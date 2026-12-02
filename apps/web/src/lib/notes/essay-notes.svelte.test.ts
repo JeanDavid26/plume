@@ -128,6 +128,17 @@ describe('EssayNotes', () => {
     expect(t.notes.notes.map((n) => n.body)).toEqual(['En attente']);
   });
 
+  it('ajoute une note transmise ailleurs (save for later) sans la renvoyer', async () => {
+    const t = setup();
+    await t.notes.load();
+    const { orphan: _orphan, ...note } = serverNote('nt_saved000001', 'Mise de côté.');
+    t.notes.addLocal(note);
+    t.notes.addLocal(note); // pas de doublon
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(t.notes.notes.map((n) => n.id)).toEqual(['nt_saved000001']);
+    expect(t.api.upsertNote).not.toHaveBeenCalled();
+  });
+
   it('supprime une note', async () => {
     const t = setup([serverNote('nt_aaaaaaaa0001', 'A')]);
     await t.notes.load();

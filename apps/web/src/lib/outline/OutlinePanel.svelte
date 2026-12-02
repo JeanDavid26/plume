@@ -9,6 +9,7 @@
     MessageSquarePlus,
     Plus,
     StickyNote,
+    Archive,
   } from '@lucide/svelte';
   import { stepTarget, type MoveTarget, type OutlineSection } from '../editor/outline.js';
   import type { HighlightTarget } from '../editor/plugins/highlight.js';
@@ -23,6 +24,7 @@
     onadd,
     noteCounts = new Map(),
     onaddnote,
+    onsaveforlater,
   }: {
     outline: OutlineSection[];
     /** Survol d'une carte : mettre le bloc en évidence dans l'éditeur (null : plus rien). */
@@ -34,6 +36,8 @@
     /** Nombre de notes rattachées à chaque section ou paragraphe (par ID). */
     noteCounts?: ReadonlyMap<string, number>;
     onaddnote?: (target: HighlightTarget) => void;
+    /** Mettre un paragraphe de côté (dans une note). */
+    onsaveforlater?: (paragraphId: string) => void;
   } = $props();
 
   const collapsed = new SvelteSet<string>();
@@ -269,6 +273,17 @@
                 </button>
                 <span class="absolute top-1 right-1 flex items-center gap-1">
                   {@render noteTools({ kind: 'paragraph', id: paragraph.id })}
+                  {#if onsaveforlater && !paragraph.empty}
+                    <button
+                      type="button"
+                      aria-label="Mettre de côté"
+                      title="Mettre de côté dans une note (Ctrl+Alt+Maj+L)"
+                      onclick={() => onsaveforlater(paragraph.id)}
+                      class="text-ink-faint hover:text-ink grid size-5 place-items-center rounded opacity-0 group-hover/card:opacity-100 focus:opacity-100"
+                    >
+                      <Archive size={12} />
+                    </button>
+                  {/if}
                 </span>
               </li>
             {/each}

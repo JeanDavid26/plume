@@ -72,6 +72,11 @@
         {#if orphan}<LinkBroken size={11} />{/if}
         {orphan ? ORPHAN_LABELS[note.target.kind] : TARGET_LABELS[note.target.kind]}
       </span>
+      {#if note.origin.type === 'savedForLater'}
+        <span class="text-ink-faint mt-1 block text-[11px]">
+          Mis de côté depuis {note.origin.fromKind === 'sentence' ? 'une phrase' : 'un paragraphe'}
+        </span>
+      {/if}
       {#if context && note.target.kind !== 'essay'}
         <span class="text-ink-muted mt-1 line-clamp-2 text-xs italic">« {context} »</span>
       {/if}

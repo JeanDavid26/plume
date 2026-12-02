@@ -134,6 +134,16 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Pas de sélection multiple** pour l'instant (la référence en a une) ; pas de poignée de déplacement dans la marge de l'éditeur : le glisser-déposer natif du texte dans ProseMirror fonctionne déjà et garde les IDs.
 - **Couleur violette** pour les indicateurs de dépôt et l'élément glissé, comme dans la référence.
 
+## Choix par défaut (étape 11 : Save for later)
+
+- **Une note de l'essai** (cible `essay`, origine `savedForLater` avec le type et l'ID de l'élément retiré), dont le corps est le texte retiré, converti en markdown simple (gras, italique ; le souligné n'a pas d'équivalent).
+- **Même transaction que le retrait** : la note passe par la file ordonnée de la sauvegarde (`saveForLater`), après l'état du texte d'avant ; le retrait suit. Côté serveur, la note est créée dans la transaction qui retire le texte : l'un ne va pas sans l'autre. Elle est ajoutée tout de suite au panneau Notes, sans passer par la file des notes.
+- **Le retrait reste annulable** (Ctrl+Z remet le texte) ; la note, elle, est gardée : rien n'est perdu, au pire le texte existe en double.
+- **Une phrase retirée** laisse son paragraphe (même vide) et les espaces entre phrases sont rétablis ; **un paragraphe retiré** seul dans sa section est remplacé par un paragraphe vide.
+- **Déclencheurs** : Ctrl+Alt+L (phrase sous le curseur), Ctrl+Alt+Maj+L (son paragraphe) ; boutons sur les cartes de paragraphe de l'Outline, dans les variantes de la phrase (Réécriture), et sur les cartes de phrase et de paragraphe (Réorganisation).
+- **Message de confirmation** de 4 s avec un lien « Afficher » qui ouvre les notes (sans lien en mode Produce, qui n'a pas de panneau).
+- **Pas de « remettre dans le texte »** depuis une note pour l'instant : on copie-colle son contenu.
+
 ## Interface
 
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

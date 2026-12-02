@@ -103,6 +103,15 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Survol d'une note** : sa cible est mise en évidence dans l'éditeur (phrase en surbrillance ambrée, bloc en vert).
 - **Lint** : règle `svelte/prefer-svelte-reactivity` désactivée (faux positifs sur les collections locales non réactives) ; préfixe `_` accepté pour les variables volontairement ignorées.
 
+## Choix par défaut (étape 8 : Produce)
+
+- **Entrée** : icône du rail ou Ctrl+Alt+P (sur le modèle des raccourcis Ctrl+Alt+lettre de la référence). **Sortie** : Échap ou Ctrl+Alt+P.
+- **Vrai plein écran** (API Fullscreen) quand le navigateur l'accorde ; sinon le mode fonctionne dans la fenêtre. En plein écran, Échap est intercepté par le navigateur : la sortie du plein écran fait aussi quitter le mode.
+- **Même éditeur dans les deux modes** : seules les classes changent, l'arbre reste le même, donc l'éditeur n'est pas recréé (curseur, historique d'annulation et sauvegarde continuent).
+- **Rien d'autre que le texte** : ni en-tête, ni rails, ni panneaux ; correcteur orthographique coupé (pas de soulignement), affichage des phrases et mises en évidence désactivés. Texte en 17 px, colonne de 40 rem, marge haute de 18 % de l'écran.
+- **Compteur de mots discret** en bas à droite. La sauvegarde continue en arrière-plan ; seul un problème (hors ligne, erreur) s'affiche à côté du compteur.
+- **Indication de sortie** affichée 2,5 s à l'entrée.
+
 ## Interface
 
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

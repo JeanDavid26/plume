@@ -120,3 +120,8 @@ body {
 .note-body h4 {
   @apply font-semibold;
 }
+
+/* Mode Produce : texte un peu plus grand, rien d'autre à l'écran */
+.produce .essay-prose {
+  @apply text-[17px] leading-[1.8];
+}

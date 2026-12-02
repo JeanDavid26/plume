@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { resolve } from '$app/paths';
   import { Highlighter } from '@lucide/svelte';
   import type { Editor } from '@tiptap/core';
@@ -129,7 +129,59 @@
     return () => clearTimeout(excerptTimer);
   });
 
+  // ---------- Mode Produce : rédaction plein écran, sans distraction ----------
+
+  let produce = $state(false);
+  let produceHint = $state(false);
+  let hintTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function enterProduce() {
+    if (produce) return;
+    produce = true;
+    showSentences = false;
+    highlight(null);
+    produceHint = true;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => (produceHint = false), 2500);
+    // Vrai plein écran si le navigateur l'accorde ; sinon, le mode fonctionne dans la fenêtre
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
+    void tick().then(() => editor?.view.focus());
+  }
+
+  function exitProduce() {
+    if (!produce) return;
+    produce = false;
+    produceHint = false;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    void tick().then(() => editor?.view.focus());
+  }
+
+  // Échap en plein écran : le navigateur quitte le plein écran sans transmettre la touche
+  function onfullscreenchange() {
+    if (!document.fullscreenElement) exitProduce();
+  }
+
+  // Pas de soulignement des fautes en mode Produce
+  $effect(() => {
+    editor?.view.dom.setAttribute('spellcheck', produce ? 'false' : 'true');
+  });
+
   function onWindowKeydown(event: KeyboardEvent) {
+    if (event.ctrlKey && event.altKey && event.code === 'KeyP') {
+      event.preventDefault();
+      if (produce) exitProduce();
+      else enterProduce();
+      return;
+    }
+    if (produce) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        exitProduce();
+      }
+      return; // aucun panneau en mode Produce
+    }
     if (event.altKey && event.shiftKey && event.code === 'KeyN') {
       event.preventDefault();
       createNoteHere();
@@ -142,7 +194,8 @@
   });
 
   function selectMode(mode: Mode) {
-    panel = panel === mode ? null : mode;
+    if (mode === 'produce') enterProduce();
+    else panel = panel === mode ? null : mode;
   }
 
   function highlight(target: HighlightTarget | null) {
@@ -222,6 +275,8 @@
     flushNow();
     sync.dispose();
     void notes.flush().finally(() => notes.dispose());
+    clearTimeout(hintTimer);
+    if (produce && document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
   });
 </script>
 
@@ -232,37 +287,41 @@
   }}
   onkeydown={onWindowKeydown}
 />
-<svelte:document {onvisibilitychange} />
+<svelte:document {onvisibilitychange} {onfullscreenchange} />
 
-<div class="flex h-screen flex-col">
-  <AppHeader>
-    {#snippet breadcrumb()}
-      <a href={resolve('/')} class="hover:text-ink">Essais</a>
-      <span class="text-ink-faint">/</span>
-      <span class="text-ink truncate">{title}</span>
-    {/snippet}
-    {#snippet actions()}
-      <SaveIndicator status={sync.status} errorMessage={sync.errorMessage} />
-      <button
-        type="button"
-        aria-pressed={showSentences}
-        title="Afficher les phrases détectées"
-        onclick={() => (showSentences = !showSentences)}
-        class={[
-          'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs',
-          showSentences
-            ? 'bg-accent-soft text-accent'
-            : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
-        ]}
-      >
-        <Highlighter size={14} /> Phrases
-      </button>
-    {/snippet}
-  </AppHeader>
+<div class={['flex h-screen flex-col', produce && 'bg-surface']} data-produce={produce}>
+  {#if !produce}
+    <AppHeader>
+      {#snippet breadcrumb()}
+        <a href={resolve('/')} class="hover:text-ink">Essais</a>
+        <span class="text-ink-faint">/</span>
+        <span class="text-ink truncate">{title}</span>
+      {/snippet}
+      {#snippet actions()}
+        <SaveIndicator status={sync.status} errorMessage={sync.errorMessage} />
+        <button
+          type="button"
+          aria-pressed={showSentences}
+          title="Afficher les phrases détectées"
+          onclick={() => (showSentences = !showSentences)}
+          class={[
+            'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs',
+            showSentences
+              ? 'bg-accent-soft text-accent'
+              : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
+          ]}
+        >
+          <Highlighter size={14} /> Phrases
+        </button>
+      {/snippet}
+    </AppHeader>
+  {/if}
 
   <div class="flex min-h-0 flex-1">
-    <ModeRail active={panel} onselect={selectMode} />
-    {#if panel === 'outline'}
+    {#if !produce}
+      <ModeRail active={panel} onselect={selectMode} />
+    {/if}
+    {#if !produce && panel === 'outline'}
       <aside
         class="border-line bg-surface my-3 mr-3 w-72 shrink-0 overflow-hidden rounded-lg border"
       >
@@ -277,9 +336,16 @@
         />
       </aside>
     {/if}
-    <main class="min-h-0 flex-1 py-3 pr-3">
-      <div class="border-line bg-surface h-full overflow-y-auto rounded-lg border">
-        <div class="mx-auto max-w-[46rem] px-10 py-12">
+    <!-- Même arbre dans les deux modes : l'éditeur n'est pas recréé en entrant en Produce -->
+    <main class={['min-h-0 flex-1', !produce && 'py-3 pr-3']}>
+      <div
+        class={['h-full overflow-y-auto', !produce && 'border-line bg-surface rounded-lg border']}
+      >
+        <div
+          class={produce
+            ? 'produce mx-auto max-w-[40rem] px-8 pt-[18vh] pb-[45vh]'
+            : 'mx-auto max-w-[46rem] px-10 py-12'}
+        >
           <EssayEditor
             initialContent={data.initial}
             {showSentences}
@@ -291,7 +357,7 @@
         </div>
       </div>
     </main>
-    {#if notesOpen}
+    {#if !produce && notesOpen}
       <aside
         class="border-line bg-surface my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border"
         aria-label="Notes"
@@ -314,14 +380,37 @@
         />
       </aside>
     {/if}
-    <SideRail
-      {notesOpen}
-      notesCount={notes.notes.length}
-      ontoggle={() => (notesOpen = !notesOpen)}
-    />
+    {#if !produce}
+      <SideRail
+        {notesOpen}
+        notesCount={notes.notes.length}
+        ontoggle={() => (notesOpen = !notesOpen)}
+      />
+    {/if}
   </div>
 
-  <footer class="text-ink-faint pointer-events-none fixed right-6 bottom-5 text-xs">
+  {#if produce && produceHint}
+    <p
+      class="text-ink-faint pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 text-xs"
+      aria-live="polite"
+    >
+      Échap ou Ctrl+Alt+P pour quitter
+    </p>
+  {/if}
+
+  <footer
+    class={[
+      'pointer-events-none fixed right-6 bottom-5 flex items-center gap-3 text-xs',
+      produce ? 'text-ink-faint/60' : 'text-ink-faint',
+    ]}
+    aria-label="Compteur de mots"
+  >
+    {#if produce && (sync.status === 'offline' || sync.status === 'error')}
+      <!-- En Produce, seul un problème d'enregistrement est signalé -->
+      <span class={sync.status === 'error' ? 'text-danger' : 'text-amber-400'}>
+        {sync.status === 'error' ? 'Erreur d’enregistrement' : 'Hors ligne, gardé localement'}
+      </span>
+    {/if}
     {formatWordCount(wordCount)}
   </footer>
 </div>

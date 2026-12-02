@@ -1,6 +1,6 @@
 import { ApiError, type Api } from '../api/client.js';
-import { chunkOps, diffContent } from './diff.js';
-import type { DraftStore } from './drafts.js';
+import { chunkOps } from './diff.js';
+import { pendingOps, type DraftStore } from './drafts.js';
 
 /** Essais dont la sauvegarde est gérée par une page ouverte (le rejeu global les ignore). */
 export const activeEssays = new Set<string>();
@@ -18,14 +18,15 @@ export async function replayDrafts(
   const synced: string[] = [];
   for (const draft of await store.list()) {
     if (activeEssays.has(draft.essayId)) continue;
-    const ops = [...diffContent(draft.base, draft.pending), ...draft.extraOps];
+    const ops = pendingOps(draft);
     if (ops.length === 0) continue;
     try {
       for (const chunk of chunkOps(ops)) await api.applyOps(draft.essayId, { ops: chunk });
       await store.put({
         ...draft,
         base: draft.pending,
-        extraOps: [],
+        queuedOps: [],
+        queuedBase: draft.pending,
         updatedAt: nowIso(),
       });
       synced.push(draft.essayId);

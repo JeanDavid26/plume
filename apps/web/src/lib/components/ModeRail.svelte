@@ -17,7 +17,7 @@
   const modes = [
     { id: 'outline', label: 'Plan', icon: ListTree, ready: true },
     { id: 'produce', label: 'Rédaction plein écran (Ctrl+Alt+P)', icon: FileText, ready: true },
-    { id: 'rewrite', label: 'Réécriture', icon: PenLine, ready: false },
+    { id: 'rewrite', label: 'Réécriture (Ctrl+Alt+W)', icon: PenLine, ready: true },
     { id: 'reorder', label: 'Réorganisation', icon: LayoutGrid, ready: false },
   ] as const;
 </script>

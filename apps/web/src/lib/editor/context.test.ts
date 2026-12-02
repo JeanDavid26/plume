@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TextSelection } from '@tiptap/pm/state';
 import { cursorContext, targetText } from './context.js';
 import { content, createTestState } from './testing/editor-state.js';
 
@@ -36,6 +37,13 @@ describe('cursorContext', () => {
     expect(cursorContext(essay().cursorAt('Le chat', { before: true }).state).sentenceId).toBe(
       'st_aaaaaaaa0001',
     );
+  });
+
+  it('une sélection donne la phrase qui la commence', () => {
+    const t = essay().cursorAt('Le chien', { before: true });
+    const from = t.state.selection.from;
+    t.apply(t.state.tr.setSelection(TextSelection.create(t.state.doc, from, from + 8)));
+    expect(cursorContext(t.state).sentenceId).toBe('st_bbbbbbbb0001');
   });
 
   it('dans un titre : la section seulement', () => {

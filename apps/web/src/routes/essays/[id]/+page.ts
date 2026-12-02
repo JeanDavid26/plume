@@ -2,9 +2,22 @@ import { error } from '@sveltejs/kit';
 import { ApiError, createApi } from '#lib/api/client.js';
 import { contentFromEssay } from '#lib/editor/convert.js';
 import { describeError } from '#lib/essays/essay-list.svelte.js';
-import { diffContent } from '#lib/sync/diff.js';
-import { draftStore } from '#lib/sync/drafts.js';
+import { draftStore, pendingOps, type DraftRecord } from '#lib/sync/drafts.js';
+import { variantSetsFromEssay } from '#lib/variants/variants.svelte.js';
 import type { PageLoad } from './$types';
+
+/** Données de la page à partir d'un brouillon local. */
+function fromDraft(draft: DraftRecord, title: string, offline: boolean) {
+  return {
+    title,
+    base: draft.base,
+    queuedOps: draft.queuedOps ?? [],
+    queuedBase: draft.queuedBase ?? draft.base,
+    initial: draft.pending,
+    variants: draft.variants ?? {},
+    offline,
+  };
+}
 
 /**
  * Charge l'essai depuis l'API et le brouillon local (IndexedDB) :
@@ -17,28 +30,31 @@ export const load: PageLoad = async ({ fetch, params }) => {
 
   try {
     const essay = await createApi(fetch).getEssay(params.id);
-    const server = contentFromEssay(essay);
-    if (draft && diffContent(draft.base, draft.pending).length > 0) {
-      return { title: essay.title, base: draft.base, initial: draft.pending, offline: false };
+    if (draft && pendingOps(draft).length > 0) {
+      return {
+        ...fromDraft(draft, essay.title, false),
+        variants: draft.variants ?? variantSetsFromEssay(essay),
+      };
     }
-    await store
-      .put({
-        essayId: essay.id,
-        title: essay.title,
-        base: server,
-        pending: server,
-        extraOps: [],
-        updatedAt: new Date().toISOString(),
-      })
-      .catch(() => undefined);
-    return { title: essay.title, base: server, initial: server, offline: false };
+    const server = contentFromEssay(essay);
+    const fresh: DraftRecord = {
+      essayId: essay.id,
+      title: essay.title,
+      base: server,
+      queuedOps: [],
+      queuedBase: server,
+      pending: server,
+      variants: variantSetsFromEssay(essay),
+      updatedAt: new Date().toISOString(),
+    };
+    await store.put(fresh).catch(() => undefined);
+    return fromDraft(fresh, essay.title, false);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 400)) {
       await store.delete(params.id).catch(() => undefined);
       error(404, 'Essai introuvable');
     }
-    if (draft)
-      return { title: draft.title, base: draft.base, initial: draft.pending, offline: true };
+    if (draft) return fromDraft(draft, draft.title, true);
     error(503, describeError(e));
   }
 };

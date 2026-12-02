@@ -1,19 +1,39 @@
 import { createStore, del, entries, get, set, type UseStore } from 'idb-keyval';
-import type { EssayOp } from '@plume/shared';
+import type { EssayOp, Sentence } from '@plume/shared';
 import type { EssayContent } from '../editor/convert.js';
+import { diffContent } from './diff.js';
+
+/** Variantes connues de chaque phrase (ID de phrase → variante active et historique). */
+export type VariantSets = Record<string, Pick<Sentence, 'activeVariantId' | 'variants'>>;
 
 /**
- * Brouillon local d'un essai : le dernier état confirmé par le serveur (`base`) et l'état
- * local (`pending`). Tant qu'ils diffèrent, des modifications restent à envoyer.
+ * Brouillon local d'un essai.
+ *
+ * - `base` : dernier état du contenu confirmé par le serveur ;
+ * - `queuedOps` : opérations explicites (variantes…), dans l'ordre où elles ont eu lieu ;
+ * - `queuedBase` : état du contenu une fois `queuedOps` appliquées ;
+ * - `pending` : état local du contenu.
+ *
+ * À envoyer : `queuedOps` puis `diff(queuedBase, pending)` (voir `pendingOps`).
  */
 export interface DraftRecord {
   essayId: string;
   title: string;
   base: EssayContent;
+  queuedOps: EssayOp[];
+  queuedBase: EssayContent;
   pending: EssayContent;
-  /** Opérations explicites à envoyer après le diff (variantes, save for later…). */
-  extraOps: EssayOp[];
+  /** Variantes des phrases, pour pouvoir ouvrir l'essai hors ligne. */
+  variants?: VariantSets;
   updatedAt: string;
+}
+
+/** Opérations qui restent à envoyer pour ce brouillon. */
+export function pendingOps(draft: DraftRecord): EssayOp[] {
+  return [
+    ...(draft.queuedOps ?? []),
+    ...diffContent(draft.queuedBase ?? draft.base, draft.pending),
+  ];
 }
 
 export interface DraftStore {

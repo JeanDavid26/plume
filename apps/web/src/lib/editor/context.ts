@@ -23,8 +23,11 @@ export function cursorContext(state: EditorState): CursorContext {
   const sectionId = String($from.node(1).attrs.id);
   if ($from.parent.type.name !== NODE.paragraph)
     return { sectionId, paragraphId: null, sentenceId: null };
-  // Le texte juste avant le curseur, sinon juste après (début de paragraphe)
-  const around = $from.nodeBefore ?? $from.nodeAfter;
+  // Curseur : le texte juste avant (là où irait la frappe), sinon juste après (début de
+  // paragraphe). Sélection : le texte qui la commence.
+  const around = state.selection.empty
+    ? ($from.nodeBefore ?? $from.nodeAfter)
+    : ($from.nodeAfter ?? $from.nodeBefore);
   return {
     sectionId,
     paragraphId: String($from.parent.attrs.id),

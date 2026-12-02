@@ -16,6 +16,16 @@
   import { addSection, applyMove, blockTextStart } from '#lib/editor/structure.js';
   import ModeRail, { type Mode } from '#lib/components/ModeRail.svelte';
   import OutlinePanel from '#lib/outline/OutlinePanel.svelte';
+  import { sentencesOutline } from '#lib/editor/outline.js';
+  import {
+    replaceSentence,
+    rewriteKey,
+    sentenceRange,
+    sentenceRuns,
+  } from '#lib/editor/plugins/rewrite.js';
+  import RewritePanel from '#lib/variants/RewritePanel.svelte';
+  import { runsForActivation, SentenceVariants } from '#lib/variants/variants.svelte.js';
+  import type { VariantSets } from '#lib/sync/drafts.js';
   import SideRail from '#lib/components/SideRail.svelte';
   import {
     cursorContext,
@@ -27,7 +37,15 @@
   import { EssayNotes } from '#lib/notes/essay-notes.svelte.js';
   import NotesPanel from '#lib/notes/NotesPanel.svelte';
   import { noteOutbox } from '#lib/notes/outbox.js';
-  import { isOrphanTarget, type Note, type NoteTarget, type NoteTargetKind } from '@plume/shared';
+  import {
+    isOrphanTarget,
+    runsToText,
+    textToRuns,
+    type EssayOp,
+    type Note,
+    type NoteTarget,
+    type NoteTargetKind,
+  } from '@plume/shared';
   import { formatWordCount, UNTITLED } from '#lib/format.js';
   import { draftStore } from '#lib/sync/drafts.js';
   import { EssaySync } from '#lib/sync/essay-sync.svelte.js';
@@ -38,7 +56,15 @@
     data,
   }: {
     essayId: string;
-    data: { title: string; base: EssayContent; initial: EssayContent; offline: boolean };
+    data: {
+      title: string;
+      base: EssayContent;
+      queuedOps: EssayOp[];
+      queuedBase: EssayContent;
+      initial: EssayContent;
+      variants: VariantSets;
+      offline: boolean;
+    };
   } = $props();
   const title = $derived(data.title || UNTITLED);
 
@@ -129,6 +155,90 @@
     return () => clearTimeout(excerptTimer);
   });
 
+  // ---------- Réécriture : variantes de phrase ----------
+
+  // svelte-ignore state_referenced_locally
+  const variants = new SentenceVariants(data.variants);
+  let focusVariantId = $state<string | null>(null);
+
+  const rewriteSections = $derived.by(() => {
+    void docVersion;
+    return editor ? sentencesOutline(editor.state.doc) : [];
+  });
+
+  /** Texte actuel (formaté) d'une phrase dans l'éditeur. */
+  function liveRuns(sentenceId: string) {
+    return editor ? sentenceRuns(editor.state, sentenceId) : [];
+  }
+
+  function variantsOf(sentenceId: string) {
+    void docVersion;
+    void variants.sets;
+    return variants.view(sentenceId, liveRuns(sentenceId));
+  }
+
+  function addVariant(sentenceId: string) {
+    const { variant, ops } = variants.add(sentenceId, liveRuns(sentenceId));
+    sync.recordOps(ops);
+    focusVariantId = variant.id;
+  }
+
+  function editVariant(sentenceId: string, variantId: string, text: string) {
+    sync.recordOps(variants.update(sentenceId, variantId, textToRuns(text)));
+  }
+
+  function activateVariant(sentenceId: string, variantId: string) {
+    if (!editor) return;
+    const result = variants.activate(sentenceId, variantId, liveRuns(sentenceId));
+    if (!result) return;
+    previewVariant(sentenceId, null);
+    // La file reçoit l'état d'avant, puis le choix ; le nouveau texte suivra
+    sync.recordOps(result.ops);
+    const tr = replaceSentence(editor.state, sentenceId, result.runs);
+    if (tr) editor.view.dispatch(tr);
+  }
+
+  function previewVariant(sentenceId: string, variantId: string | null) {
+    if (!editor) return;
+    const variant = variantId
+      ? variants.view(sentenceId, liveRuns(sentenceId)).variants.find((v) => v.id === variantId)
+      : undefined;
+    // Mêmes espaces de fin qu'à l'activation : l'aperçu montre exactement le résultat
+    const preview =
+      variant && variant.runs.length
+        ? runsForActivation(variant.runs, runsToText(liveRuns(sentenceId)))
+        : null;
+    editor.view.dispatch(editor.state.tr.setMeta(rewriteKey, { preview }));
+  }
+
+  /** Sélectionne la phrase entière dans l'éditeur (le curseur seul, à la frontière avec la
+   * phrase précédente, désignerait celle-ci). */
+  function selectSentence(sentenceId: string) {
+    if (!editor) return;
+    const range = sentenceRange(editor.state, sentenceId);
+    if (!range) return;
+    const { state, view } = editor;
+    const end = range.from + runsToText(liveRuns(sentenceId)).trimEnd().length;
+    view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, range.from, end)));
+    view.focus();
+    const dom = view.domAtPos(range.from).node;
+    const element = dom instanceof HTMLElement ? dom : dom.parentElement;
+    element?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  // État du plugin de réécriture : actif avec le panneau, sur la phrase du curseur
+  $effect(() => {
+    const active = panel === 'rewrite' && !produce;
+    const sentenceId = context.sentenceId;
+    if (!editor) return;
+    const current = rewriteKey.getState(editor.state);
+    if (current?.active !== active || current.sentenceId !== sentenceId) {
+      editor.view.dispatch(
+        editor.state.tr.setMeta(rewriteKey, { active, sentenceId, preview: null }),
+      );
+    }
+  });
+
   // ---------- Mode Produce : rédaction plein écran, sans distraction ----------
 
   let produce = $state(false);
@@ -173,6 +283,11 @@
       event.preventDefault();
       if (produce) exitProduce();
       else enterProduce();
+      return;
+    }
+    if (event.ctrlKey && event.altKey && event.code === 'KeyW') {
+      event.preventDefault();
+      if (!produce) selectMode('rewrite');
       return;
     }
     if (produce) {
@@ -240,7 +355,10 @@
     api: createApi(),
     store: draftStore(),
     base: data.base,
+    queuedOps: data.queuedOps,
+    queuedBase: data.queuedBase,
     getContent: readContent,
+    getVariants: () => variants.snapshot(),
   });
   // svelte-ignore state_referenced_locally
   if (data.offline) sync.status = 'offline';
@@ -333,6 +451,25 @@
           onadd={newSection}
           {noteCounts}
           onaddnote={(target) => createNote(target.kind, target.id)}
+        />
+      </aside>
+    {/if}
+    {#if !produce && panel === 'rewrite'}
+      <aside
+        class="border-line bg-surface my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border"
+        aria-label="Réécriture"
+      >
+        <RewritePanel
+          sections={rewriteSections}
+          selectedId={context.sentenceId}
+          {focusVariantId}
+          {variantsOf}
+          countOf={(id) => (void variants.sets, variants.count(id))}
+          onselect={selectSentence}
+          onadd={addVariant}
+          onedit={editVariant}
+          onactivate={activateVariant}
+          onpreview={previewVariant}
         />
       </aside>
     {/if}

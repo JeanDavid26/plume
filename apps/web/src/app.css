@@ -125,3 +125,20 @@ body {
 .produce .essay-prose {
   @apply text-[17px] leading-[1.8];
 }
+
+/* Mode Réécriture : le reste du texte en retrait, la phrase travaillée en avant */
+.essay-prose.rewrite-focus {
+  @apply text-ink-faint;
+}
+.essay-prose.rewrite-focus .section-title {
+  @apply text-ink-faint;
+}
+.essay-prose .is-current-sentence {
+  @apply text-ink;
+}
+.essay-prose .variant-preview-hidden {
+  display: none;
+}
+.essay-prose .variant-preview {
+  @apply bg-accent-soft text-ink rounded-sm;
+}

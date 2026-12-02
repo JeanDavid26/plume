@@ -7,7 +7,8 @@ const record = (essayId: string, title: string): DraftRecord => ({
   title,
   base: { sections: [] },
   pending: { sections: [] },
-  extraOps: [],
+  queuedOps: [],
+  queuedBase: { sections: [] },
   updatedAt: '2026-12-02T10:00:00.000Z',
 });
 

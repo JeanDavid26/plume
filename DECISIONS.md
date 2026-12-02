@@ -70,7 +70,7 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 
 ## Choix par défaut (étape 5 : sauvegarde automatique)
 
-- **Brouillon par essai plutôt que file d'opérations** : IndexedDB garde, pour chaque essai, le dernier état confirmé par le serveur (`base`) et l'état local (`pending`). À chaque envoi, le client calcule `diff(base, pending)` et l'envoie ; en cas de succès, `base = pending`. Les modifications successives sont ainsi fusionnées d'office, et un envoi interrompu est simplement refait (les opérations sont idempotentes). Un champ `extraOps` est prévu pour les opérations qui ne se déduisent pas du texte (variantes, save for later).
+- **Brouillon par essai plutôt que file d'opérations** : IndexedDB garde, pour chaque essai, le dernier état confirmé par le serveur (`base`) et l'état local (`pending`). À chaque envoi, le client calcule `diff(base, pending)` et l'envoie ; en cas de succès, `base = pending`. Les modifications successives sont ainsi fusionnées d'office, et un envoi interrompu est simplement refait (les opérations sont idempotentes). Les opérations qui ne se déduisent pas du texte (variantes) passent par une file ordonnée, voir l'étape 9.
 - **Délai de 1 s après la dernière frappe**, puis écriture du brouillon local avant l'appel à l'API. Enregistrement immédiat quand on quitte la page ou que l'onglet passe en arrière-plan.
 - **Échecs** : API injoignable ou erreur 5xx → statut « hors ligne » ou « erreur », nouvel essai avec un délai croissant (1 s, 2 s… 30 s au plus) et dès l'événement `online`. Erreur 4xx → statut « erreur », sans nouvel essai automatique (la prochaine modification relance un envoi).
 - **Au chargement d'un essai**, un brouillon qui contient des modifications non envoyées l'emporte sur la version du serveur (last write wins). Si l'API est injoignable, le brouillon permet d'ouvrir l'essai et de continuer à écrire.
@@ -111,6 +111,18 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Rien d'autre que le texte** : ni en-tête, ni rails, ni panneaux ; correcteur orthographique coupé (pas de soulignement), affichage des phrases et mises en évidence désactivés. Texte en 17 px, colonne de 40 rem, marge haute de 18 % de l'écran.
 - **Compteur de mots discret** en bas à droite. La sauvegarde continue en arrière-plan ; seul un problème (hors ligne, erreur) s'affiche à côté du compteur.
 - **Indication de sortie** affichée 2,5 s à l'entrée.
+
+## Choix par défaut (étape 9 : Rewrite)
+
+- **File d'opérations ordonnée dans la sauvegarde** (`recordOps`) : au moment d'un choix de variante, le contenu courant est d'abord figé dans la file (sa différence avec l'état précédent), puis l'opération est ajoutée, et le nouveau texte suivra. Le serveur rejoue donc exactement : texte d'avant, choix, texte d'après. Sans cela, le nouveau texte écraserait l'ancienne variante active. Le brouillon garde `queuedOps` et `queuedBase` (état après la file) ; les modifications successives d'une même variante sont fusionnées.
+- **La variante active n'est pas dupliquée côté client** : son texte est celui de l'éditeur. Le client ne garde que les variantes inactives et l'ID de l'active (`$state.raw`, sérialisable tel quel dans le brouillon pour l'ouverture hors ligne).
+- **Choisir une variante remplace le texte de la phrase hors historique d'annulation** : Ctrl+Z remettrait l'ancien texte sans changer la variante active, et la sauvegarde écrirait alors ce texte dans la nouvelle variante. On revient en arrière en rechoisissant l'autre variante.
+- **Espaces de fin** : une variante saisie sans espace final reprend celui de la phrase actuelle à l'activation (et dans l'aperçu), pour ne pas se coller à la phrase suivante.
+- **Nouvelle variante vide** (bouton +), saisie dans le panneau en texte brut ; une variante vide ne peut pas être choisie. La variante active se modifie dans le texte lui-même. Pas de suppression de variante : l'historique est conservé.
+- **Aperçu dans le contexte** : survoler une variante la montre à la place de la phrase, dans le paragraphe (décorations : la phrase est masquée, la variante affichée), sans toucher au document. La saisie en attente est transmise au survol, pour que l'aperçu montre ce qui vient d'être tapé.
+- **Mise en retrait** : en mode Réécriture, tout le texte passe en couleur estompée sauf la phrase travaillée (celle du curseur).
+- **Choisir une phrase dans le panneau la sélectionne entièrement** dans l'éditeur : un simple curseur à son début, à la frontière avec la précédente, désignerait la précédente (règle de la frappe). Le contexte d'une sélection se lit à partir de son début.
+- **Raccourci** : Ctrl+Alt+W ouvre ou ferme le panneau (comme dans la référence).
 
 ## Interface
 

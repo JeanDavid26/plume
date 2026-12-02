@@ -107,3 +107,40 @@ export function stepTarget(
       }
     : null;
 }
+
+export interface SentenceItem {
+  id: string;
+  text: string;
+}
+
+export interface SentenceOutlineSection {
+  id: string;
+  title: string;
+  paragraphs: { id: string; sentences: SentenceItem[] }[];
+}
+
+/** Phrases de l'essai, rangées par section et paragraphe (panneau Réécriture). */
+export function sentencesOutline(doc: PMNode): SentenceOutlineSection[] {
+  const sections: SentenceOutlineSection[] = [];
+  doc.forEach((section) => {
+    const out: SentenceOutlineSection = { id: String(section.attrs.id), title: '', paragraphs: [] };
+    section.forEach((child) => {
+      if (child.type.name === NODE.sectionTitle) {
+        out.title = child.textContent;
+        return;
+      }
+      const sentences: SentenceItem[] = [];
+      child.forEach((textNode) => {
+        const id = textNode.marks.find((m) => m.type.name === 'sentence')?.attrs.id as
+          string | undefined;
+        if (!id) return;
+        const last = sentences.at(-1);
+        if (last?.id === id) last.text += textNode.text ?? '';
+        else sentences.push({ id, text: textNode.text ?? '' });
+      });
+      out.paragraphs.push({ id: String(child.attrs.id), sentences });
+    });
+    sections.push(out);
+  });
+  return sections;
+}

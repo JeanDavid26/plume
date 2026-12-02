@@ -160,14 +160,141 @@ describe('EssaySync', () => {
   });
 });
 
+describe('EssaySync.recordOps (variantes)', () => {
+  const variant = (id: string, t: string) => ({
+    id,
+    runs: text(t),
+    createdAt: '2026-12-02T10:00:00.000Z',
+  });
+
+  it('envoie dans l’ordre : texte d’avant, opérations, texte d’après', async () => {
+    const t = setup('Version A.');
+    t.edit('Version A modifiée.'); // frappe pas encore envoyée
+    t.sync.recordOps([
+      { type: 'activateVariant', sentenceId: 'st_aaaaaaaa0001', variantId: 'vr_bbbbbbbb0001' },
+    ]);
+    t.edit('Version B.'); // l'éditeur affiche la variante choisie
+    await t.sync.flush();
+    const ops = t.api.applyOps.mock.calls[0]![1].ops;
+    expect(ops.map((o: { type: string }) => o.type)).toEqual([
+      'setParagraph',
+      'activateVariant',
+      'setParagraph',
+    ]);
+    expect(ops[0].sentences[0].runs).toEqual(text('Version A modifiée.'));
+    expect(ops[2].sentences[0].runs).toEqual(text('Version B.'));
+    expect(t.sync.hasUnsavedChanges).toBe(false);
+    expect(await t.store.get(ID)).toMatchObject({
+      queuedOps: [],
+      queuedBase: contentWith('Version B.'),
+    });
+  });
+
+  it('fusionne les modifications successives d’une même variante', async () => {
+    const t = setup('Un.');
+    t.sync.recordOps([
+      { type: 'addVariant', sentenceId: 'st_aaaaaaaa0001', variant: variant('vr_new0000001', '') },
+    ]);
+    t.sync.recordOps([
+      {
+        type: 'updateVariant',
+        sentenceId: 'st_aaaaaaaa0001',
+        variantId: 'vr_new0000001',
+        runs: text('U'),
+      },
+    ]);
+    t.sync.recordOps([
+      {
+        type: 'updateVariant',
+        sentenceId: 'st_aaaaaaaa0001',
+        variantId: 'vr_new0000001',
+        runs: text('Une autre.'),
+      },
+    ]);
+    await t.sync.flush();
+    expect(t.api.applyOps.mock.calls[0]![1].ops).toEqual([
+      {
+        type: 'addVariant',
+        sentenceId: 'st_aaaaaaaa0001',
+        variant: variant('vr_new0000001', 'Une autre.'),
+      },
+    ]);
+  });
+
+  it('hors ligne : la file est gardée dans le brouillon et renvoyée ensuite', async () => {
+    const t = setup('Un.');
+    t.api.applyOps.mockRejectedValue(offline());
+    t.sync.recordOps([
+      {
+        type: 'addVariant',
+        sentenceId: 'st_aaaaaaaa0001',
+        variant: variant('vr_new0000001', 'Autre.'),
+      },
+    ]);
+    await t.sync.flush();
+    expect(t.sync.status).toBe('offline');
+    expect((await t.store.get(ID))!.queuedOps).toHaveLength(1);
+    t.api.applyOps.mockResolvedValue(ok);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(t.sync.status).toBe('saved');
+    expect((await t.store.get(ID))!.queuedOps).toEqual([]);
+  });
+
+  it('reprend une file restée dans le brouillon', async () => {
+    const store = new MemoryDraftStore();
+    const api = { applyOps: vi.fn().mockResolvedValue(ok) };
+    const queued = [
+      {
+        type: 'addVariant' as const,
+        sentenceId: 'st_aaaaaaaa0001',
+        variant: variant('vr_new0000001', 'B.'),
+      },
+    ];
+    const sync = new EssaySync({
+      essayId: ID,
+      title: '',
+      api,
+      store,
+      base: contentWith('A.'),
+      queuedOps: queued,
+      queuedBase: contentWith('A.'),
+      getContent: () => contentWith('A.'),
+      listenOnline: false,
+    });
+    expect(sync.hasUnsavedChanges).toBe(true);
+    await sync.flush();
+    expect(api.applyOps.mock.calls[0]![1].ops).toEqual(queued);
+    sync.dispose();
+  });
+});
+
 describe('replayDrafts', () => {
   const draft = (essayId: string, base: string, pending: string) => ({
     essayId,
     title: '',
     base: contentWith(base),
     pending: contentWith(pending),
-    extraOps: [],
+    queuedOps: [],
+    queuedBase: contentWith(base),
     updatedAt: '2026-12-02T10:00:00.000Z',
+  });
+
+  it('rejoue aussi la file d’opérations, avant la différence du contenu', async () => {
+    const store = new MemoryDraftStore();
+    await store.put({
+      ...draft('es_aaaaaaaa0001', 'Un.', 'Deux.'),
+      queuedOps: [
+        { type: 'activateVariant', sentenceId: 'st_aaaaaaaa0001', variantId: 'vr_bbbbbbbb0001' },
+      ],
+      queuedBase: contentWith('Un.'),
+    });
+    const api = { applyOps: vi.fn().mockResolvedValue(ok) };
+    await replayDrafts(store, api);
+    expect(api.applyOps.mock.calls[0]![1].ops.map((o: { type: string }) => o.type)).toEqual([
+      'activateVariant',
+      'setParagraph',
+    ]);
+    expect((await store.get('es_aaaaaaaa0001'))!.queuedOps).toEqual([]);
   });
 
   it('envoie les brouillons non synchronisés des essais fermés', async () => {

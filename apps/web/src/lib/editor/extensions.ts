@@ -6,6 +6,7 @@ import { blockIdsPlugin } from './plugins/block-ids.js';
 import { highlightPlugin } from './plugins/highlight.js';
 import { sentenceOutlinePlugin } from './plugins/outline.js';
 import { pasteIdsPlugin } from './plugins/paste.js';
+import { rewritePlugin } from './plugins/rewrite.js';
 import { sentencesPlugin } from './plugins/sentences.js';
 import { NODE, schemaExtensions } from './schema.js';
 
@@ -30,6 +31,7 @@ function plumeBehaviour(newId: IdGenerator, locale: string) {
         sentencesPlugin({ newId, locale }),
         sentenceOutlinePlugin(),
         highlightPlugin(),
+        rewritePlugin(),
       ];
     },
   });

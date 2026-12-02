@@ -68,6 +68,16 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Raccourcis de structure** : Entrée dans un titre envoie la fin du titre dans un nouveau paragraphe ; Ctrl/Cmd+Entrée crée une section après le paragraphe courant (les paragraphes suivants y passent) ; Retour arrière en tête du premier paragraphe remonte dans le titre, et sur un titre vide fusionne la section avec la précédente.
 - **Bouton « Phrases »** dans l'en-tête : affiche les phrases détectées en couleurs alternées (décorations), pour vérifier la segmentation.
 
+## Choix par défaut (étape 5 : sauvegarde automatique)
+
+- **Brouillon par essai plutôt que file d'opérations** : IndexedDB garde, pour chaque essai, le dernier état confirmé par le serveur (`base`) et l'état local (`pending`). À chaque envoi, le client calcule `diff(base, pending)` et l'envoie ; en cas de succès, `base = pending`. Les modifications successives sont ainsi fusionnées d'office, et un envoi interrompu est simplement refait (les opérations sont idempotentes). Un champ `extraOps` est prévu pour les opérations qui ne se déduisent pas du texte (variantes, save for later).
+- **Délai de 1 s après la dernière frappe**, puis écriture du brouillon local avant l'appel à l'API. Enregistrement immédiat quand on quitte la page ou que l'onglet passe en arrière-plan.
+- **Échecs** : API injoignable ou erreur 5xx → statut « hors ligne » ou « erreur », nouvel essai avec un délai croissant (1 s, 2 s… 30 s au plus) et dès l'événement `online`. Erreur 4xx → statut « erreur », sans nouvel essai automatique (la prochaine modification relance un envoi).
+- **Au chargement d'un essai**, un brouillon qui contient des modifications non envoyées l'emporte sur la version du serveur (last write wins). Si l'API est injoignable, le brouillon permet d'ouvrir l'essai et de continuer à écrire.
+- **Rejeu global** des brouillons en attente des essais fermés, au démarrage de l'application et au retour en ligne. Un essai ouvert gère sa propre sauvegarde.
+- **Un composant par essai** (`EssayWorkspace`, recréé quand l'ID change) : éditeur et sauvegarde ne survivent pas au passage d'un essai à l'autre.
+- **Tests e2e autonomes** : Playwright démarre sa propre API sur un MongoDB en mémoire (port 3100) et son propre Vite (port 5174), avec le Chrome installé sur la machine. `pnpm test:e2e` est séparé de `pnpm test` (plus lent).
+
 ## Interface
 
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

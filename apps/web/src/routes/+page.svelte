@@ -9,6 +9,7 @@
   import EssayRow from '#lib/essays/EssayRow.svelte';
   import { EssayList } from '#lib/essays/essay-list.svelte.js';
   import { UNTITLED } from '#lib/format.js';
+  import { draftStore } from '#lib/sync/drafts.js';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
@@ -25,6 +26,13 @@
   async function createAndOpen() {
     const essay = await list.create();
     if (essay) await goto(resolve('/essays/[id]', { id: essay.id }));
+  }
+
+  async function removeEssay(id: string) {
+    if (await list.remove(id))
+      await draftStore()
+        .delete(id)
+        .catch(() => undefined);
   }
 
   function askDelete(essay: EssaySummary) {
@@ -101,5 +109,5 @@
   message={`« ${toDelete?.title || UNTITLED} » et toutes ses notes seront supprimés définitivement.`}
   confirmLabel="Supprimer"
   danger
-  onconfirm={() => toDelete && list.remove(toDelete.id)}
+  onconfirm={() => toDelete && removeEssay(toDelete.id)}
 />

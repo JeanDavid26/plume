@@ -11,11 +11,15 @@
     showSentences = false,
     editor = $bindable(),
     onchange,
+    onready,
   }: {
     initialContent: EssayContent;
     showSentences?: boolean;
     editor?: Editor;
+    /** Le document a changé (frappe, segmentation…). */
     onchange?: (editor: Editor) => void;
+    /** L'éditeur est prêt, contenu initial chargé. */
+    onready?: (editor: Editor) => void;
   } = $props();
 
   let element: HTMLDivElement;
@@ -29,9 +33,9 @@
         attributes: { class: 'essay-prose', lang: 'fr', spellcheck: 'true' },
       },
       onUpdate: ({ editor }) => onchange?.(editor),
-      onTransaction: ({ editor }) => onchange?.(editor),
     });
     editor = instance;
+    onready?.(instance);
     return () => instance.destroy();
   });
 

@@ -62,7 +62,8 @@ export class EssayList {
     });
   }
 
-  async remove(id: string): Promise<void> {
+  /** Renvoie vrai si l'essai a bien été supprimé côté serveur. */
+  async remove(id: string): Promise<boolean> {
     const before = this.essays;
     this.essays = before.filter((e) => e.id !== id);
     const ok = await this.run(async () => {
@@ -70,6 +71,7 @@ export class EssayList {
       return true;
     });
     if (!ok) this.essays = before;
+    return ok === true;
   }
 
   private upsert(summary: EssaySummary) {

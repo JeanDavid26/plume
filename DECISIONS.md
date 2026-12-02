@@ -26,4 +26,16 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Suppression d'un essai définitive**, avec ses notes, après confirmation.
 - **Les variantes d'une phrase supprimée disparaissent avec elle** ; les notes liées deviennent orphelines.
 - **Undo/redo** : celui de ProseMirror, limité à la session.
+
+## Choix par défaut (étape 1 : modèle partagé)
+
+- **Score de réconciliation** = 0,7 × similarité (Dice sur bigrammes) au dernier texte connu de la phrase + 0,3 × part du segment couverte par l'ID. La similarité évite qu'une phrase tapée en tête de paragraphe, qui hérite du mark de la suivante, lui vole son ID. Seuil de résurrection depuis le cimetière : 0,6.
+- **Correctifs de segmentation pour le français** : `Intl.Segmenter` ne coupe pas après « … » suivi d'une majuscule, et laisse un guillemet fermant précédé d'une espace (`« non. »`) en tête de la phrase suivante. Les deux cas sont corrigés après segmentation. Les abréviations (« M. Dupont ») restent coupées, comme le fait `Intl.Segmenter`.
+- **ID de la première variante dérivé de l'ID de la phrase** (`st_X` → `vr_X`) : le client et le serveur obtiennent le même résultat en appliquant les mêmes opérations, sans échanger d'ID.
+- **Opération `updateVariant`** ajoutée, pour modifier une variante inactive depuis le panneau Rewrite.
+- **`applyOps` ignore une opération qui vise un élément absent** au lieu de faire échouer le lot (cohérent avec le last-write-wins et le rejeu de la file hors ligne).
+- **`structuredClone` et `crypto` déclarés à la main** dans `packages/shared` (`runtime.d.ts`) : le code partagé n'accède ainsi ni aux API Node ni aux API DOM.
+
+## Interface
+
 - **Police et marque propres** : Inter pour le texte, une monospace libre pour les titres, logo maison. Aucun élément de marque d'essay.app.

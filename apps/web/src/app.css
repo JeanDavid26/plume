@@ -83,3 +83,9 @@ body {
 .essay-prose ::selection {
   @apply bg-accent/35;
 }
+
+/* Bloc mis en évidence depuis un panneau (survol d'une carte de l'Outline) */
+.essay-prose .is-highlighted {
+  @apply bg-accent-soft rounded-sm;
+  box-shadow: 0 0 0 6px var(--color-accent-soft);
+}

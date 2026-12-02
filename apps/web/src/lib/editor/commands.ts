@@ -11,6 +11,15 @@ export function enterInTitle(newId: IdGenerator): Command {
   return (state, dispatch) => {
     const { $from, empty } = state.selection;
     if (!empty || $from.parent.type.name !== NODE.sectionTitle) return false;
+    const firstParagraph = $from.node(1).child(1);
+    if ($from.parentOffset === $from.parent.content.size && firstParagraph.content.size === 0) {
+      // Fin du titre et premier paragraphe vide : on y va, sans en créer un autre
+      if (dispatch) {
+        const inside = $from.after() + 1;
+        dispatch(state.tr.setSelection(TextSelection.create(state.doc, inside)).scrollIntoView());
+      }
+      return true;
+    }
     if (dispatch) {
       const titleEnd = $from.end();
       const rest = $from.parent.content.cut($from.parentOffset);

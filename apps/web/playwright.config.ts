@@ -1,8 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
-// Ports distincts de `pnpm dev` (3000 / 5173) pour pouvoir lancer les e2e en parallèle.
+// Ports distincts de `pnpm dev` (3000 / 5173). Le front est servi par `vite preview`
+// (build de production) : Vite refuse un second serveur de dev sur le même projet.
 const API_PORT = 3100;
 const WEB_PORT = 5174;
+// 127.0.0.1 plutôt que localhost : le client HTTP de Playwright peut mettre plusieurs
+// secondes à établir une connexion vers « localhost » selon la configuration réseau.
+const HOST = '127.0.0.1';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -11,7 +15,7 @@ export default defineConfig({
   timeout: 30_000,
   reporter: [['list']],
   use: {
-    baseURL: `http://localhost:${WEB_PORT}`,
+    baseURL: `http://${HOST}:${WEB_PORT}`,
     // Chrome installé sur la machine : pas de navigateur à télécharger
     channel: 'chrome',
     trace: 'retain-on-failure',
@@ -19,15 +23,15 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm --filter @plume/api e2e:server',
-      url: `http://localhost:${API_PORT}/api/health`,
+      url: `http://${HOST}:${API_PORT}/api/health`,
       env: { API_PORT: String(API_PORT) },
       timeout: 180_000,
       reuseExistingServer: false,
     },
     {
-      command: `pnpm exec vite dev --port ${WEB_PORT} --strictPort`,
-      url: `http://localhost:${WEB_PORT}`,
-      env: { API_URL: `http://localhost:${API_PORT}` },
+      command: `pnpm exec vite build && pnpm exec vite preview --host ${HOST} --port ${WEB_PORT} --strictPort`,
+      url: `http://${HOST}:${WEB_PORT}`,
+      env: { API_URL: `http://${HOST}:${API_PORT}` },
       timeout: 120_000,
       reuseExistingServer: false,
     },

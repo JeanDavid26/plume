@@ -45,6 +45,16 @@ describe('Entrée dans un titre', () => {
     t.state.doc.check();
   });
 
+  it('en fin de titre, va dans le premier paragraphe s’il est vide au lieu d’en créer un', () => {
+    const t = createTestState(
+      content({ id: 'sc_section0001', title: 'Conclusion', paragraphs: [['pg_paragraph01', []]] }),
+    ).cursorAt('Conclusion');
+    t.run(enterInTitle(t.newId));
+    expect(outline(t)).toEqual([['Conclusion', '']]);
+    expect(parentName(t)).toBe('paragraph');
+    expect(t.state.selection.$from.parent.attrs.id).toBe('pg_paragraph01');
+  });
+
   it('ne fait rien hors d’un titre', () => {
     const t = twoSections().cursorAt('Premier');
     expect(t.run(enterInTitle(t.newId))).toBe(false);

@@ -3,6 +3,7 @@ import { Placeholder, UndoRedo } from '@tiptap/extensions';
 import type { IdGenerator } from '@plume/shared';
 import { backspaceAtBlockStart, enterInTitle, splitSectionAfterParagraph } from './commands.js';
 import { blockIdsPlugin } from './plugins/block-ids.js';
+import { highlightPlugin } from './plugins/highlight.js';
 import { sentenceOutlinePlugin } from './plugins/outline.js';
 import { pasteIdsPlugin } from './plugins/paste.js';
 import { sentencesPlugin } from './plugins/sentences.js';
@@ -28,6 +29,7 @@ function plumeBehaviour(newId: IdGenerator, locale: string) {
         pasteIdsPlugin(newId),
         sentencesPlugin({ newId, locale }),
         sentenceOutlinePlugin(),
+        highlightPlugin(),
       ];
     },
   });

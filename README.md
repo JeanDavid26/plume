@@ -23,14 +23,14 @@ DOCKER_CONTEXT=default pnpm dev
 
 Autres scripts racine :
 
-| Script           | Rôle                                                                  |
-| ---------------- | --------------------------------------------------------------------- |
-| `pnpm test`      | Vitest (shared, web) + Jest (api)                                     |
-| `pnpm test:e2e`  | Playwright (Chrome du système, API sur Mongo en mémoire, sans Docker) |
-| `pnpm typecheck` | `tsc` (shared, api) + `svelte-check` (web)                            |
-| `pnpm lint`      | ESLint + vérification Prettier                                        |
-| `pnpm format`    | Prettier en écriture                                                  |
-| `pnpm db:down`   | arrête MongoDB (les données restent dans le volume)                   |
+| Script           | Rôle                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm test`      | Vitest (shared, web) + Jest (api)                                                                |
+| `pnpm test:e2e`  | Playwright sur le build de production (Chrome du système, API sur Mongo en mémoire, sans Docker) |
+| `pnpm typecheck` | `tsc` (shared, api) + `svelte-check` (web)                                                       |
+| `pnpm lint`      | ESLint + vérification Prettier                                                                   |
+| `pnpm format`    | Prettier en écriture                                                                             |
+| `pnpm db:down`   | arrête MongoDB (les données restent dans le volume)                                              |
 
 Variables d'environnement optionnelles : voir `.env.example` (à copier en `.env`).
 

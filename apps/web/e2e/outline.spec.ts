@@ -1,0 +1,75 @@
+import { expect, test, type APIRequestContext } from '@playwright/test';
+
+type Structure = { title: string; paragraphs: { id: string }[] }[];
+
+/** Essai à deux sections créé directement par l'API. */
+async function seedEssay(request: APIRequestContext): Promise<string> {
+  const essay = await (await request.post('/api/essays', { data: { title: 'Plan' } })).json();
+  const section = essay.sections[0];
+  const first = section.paragraphs[0].id;
+  const para = (paragraphId: string, sentenceId: string, text: string) => ({
+    type: 'setParagraph',
+    paragraphId,
+    sentences: [{ id: sentenceId, runs: [{ text, marks: [] }] }],
+  });
+  await request.post(`/api/essays/${essay.id}/ops`, {
+    data: {
+      ops: [
+        {
+          type: 'setStructure',
+          sections: [
+            { id: section.id, title: 'Première partie', paragraphIds: [first, 'pg_e2epara00002'] },
+            { id: 'sc_e2esect00002', title: 'Seconde partie', paragraphIds: ['pg_e2epara00003'] },
+          ],
+        },
+        para(first, 'st_e2esent00001', 'Paragraphe A.'),
+        para('pg_e2epara00002', 'st_e2esent00002', 'Paragraphe B.'),
+        para('pg_e2epara00003', 'st_e2esent00003', 'Paragraphe C.'),
+      ],
+    },
+  });
+  return essay.id;
+}
+
+async function structure(request: APIRequestContext, id: string): Promise<string[][]> {
+  const essay = (await (await request.get(`/api/essays/${id}`)).json()) as { sections: Structure };
+  return essay.sections.map((s) => [s.title, ...s.paragraphs.map((p) => p.id)]);
+}
+
+test('Outline : glisser un paragraphe vers une autre section met à jour le document', async ({
+  page,
+  request,
+}) => {
+  const id = await seedEssay(request);
+  await page.goto(`/essays/${id}`);
+  const plan = page.getByRole('list', { name: 'Plan de l’essai' });
+  await expect(plan.getByText('Paragraphe B.')).toBeVisible();
+
+  // Survol : le paragraphe correspondant est mis en évidence dans l'éditeur
+  await plan.getByText('Paragraphe B.').hover();
+  await expect(page.locator('.essay-prose .is-highlighted')).toHaveText('Paragraphe B.');
+
+  // B glissé sur la moitié basse de C : B passe en fin de seconde partie
+  const target = plan.getByText('Paragraphe C.');
+  const box = (await target.boundingBox())!;
+  await plan.getByText('Paragraphe B.').dragTo(target, {
+    targetPosition: { x: 10, y: box.height - 2 },
+  });
+
+  const sections = page.locator('.essay-prose section');
+  await expect(sections.nth(1).locator('p')).toHaveText(['Paragraphe C.', 'Paragraphe B.']);
+  await expect(page.getByRole('status')).toHaveAttribute('data-status', 'saved', {
+    timeout: 10_000,
+  });
+  const saved = await structure(request, id);
+  const firstParagraph = saved[0]![1]!;
+  expect(saved).toEqual([
+    ['Première partie', firstParagraph],
+    ['Seconde partie', 'pg_e2epara00003', 'pg_e2epara00002'],
+  ]);
+
+  // Clavier : la seconde partie remonte avant la première
+  await plan.getByRole('button', { name: 'Seconde partie' }).focus();
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect(page.locator('.essay-prose h2')).toHaveText(['Seconde partie', 'Première partie']);
+});

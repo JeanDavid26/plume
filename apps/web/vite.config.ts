@@ -22,6 +22,10 @@ export default defineConfig({
     // Le front appelle /api/* ; Vite relaie vers l'API Nest, donc pas de CORS.
     proxy: { '/api': API_URL },
   },
+  // Même relais pour `vite preview` (build de production, utilisé par les tests e2e)
+  preview: {
+    proxy: { '/api': API_URL },
+  },
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',

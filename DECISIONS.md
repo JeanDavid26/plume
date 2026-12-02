@@ -76,7 +76,19 @@ Choix pris en cours de route, avec leur raison. Les décisions structurelles ont
 - **Au chargement d'un essai**, un brouillon qui contient des modifications non envoyées l'emporte sur la version du serveur (last write wins). Si l'API est injoignable, le brouillon permet d'ouvrir l'essai et de continuer à écrire.
 - **Rejeu global** des brouillons en attente des essais fermés, au démarrage de l'application et au retour en ligne. Un essai ouvert gère sa propre sauvegarde.
 - **Un composant par essai** (`EssayWorkspace`, recréé quand l'ID change) : éditeur et sauvegarde ne survivent pas au passage d'un essai à l'autre.
-- **Tests e2e autonomes** : Playwright démarre sa propre API sur un MongoDB en mémoire (port 3100) et son propre Vite (port 5174), avec le Chrome installé sur la machine. `pnpm test:e2e` est séparé de `pnpm test` (plus lent).
+- **Tests e2e autonomes** : Playwright démarre sa propre API sur un MongoDB en mémoire (port 3100) et sert le front avec `vite preview` sur un build de production (port 5174), avec le Chrome installé sur la machine. `pnpm test:e2e` est séparé de `pnpm test` (plus lent). Le build de production plutôt qu'un second serveur de dev, car Vite refuse deux serveurs de dev sur le même projet : les e2e peuvent ainsi tourner pendant `pnpm dev`. Les adresses sont en `127.0.0.1` : sur cette machine, le client HTTP de Playwright mettait 10 s à se connecter à `localhost`.
+
+## Choix par défaut (étape 6 : Outline)
+
+- **Coquille de l'interface** : rail des modes à gauche (Plan actif ; Produce, Rewrite et Reorder grisés en attendant), panneau gauche de 18 rem, zone d'écriture. Recliquer sur le mode actif ferme son panneau.
+- **Le plan est dérivé du document ProseMirror** à chaque modification, jamais stocké à part : il ne peut pas diverger du texte.
+- **Les déplacements sont des transactions ProseMirror** qui déplacent les nœuds existants : IDs et marks de phrase suivent, le paragraphe n'est pas re-segmenté, l'undo fonctionne, et la sauvegarde automatique envoie un simple `setStructure`.
+- **Une section vidée de son dernier paragraphe** reçoit un paragraphe vide (le schéma en exige un).
+- **Glisser-déposer natif HTML5**, sans bibliothèque : moitié haute ou basse d'une carte pour déposer avant ou après ; un paragraphe déposé sur l'en-tête d'une section va en tête de cette section.
+- **Clavier** : Alt+↑/↓ sur une carte la déplace d'un cran (un paragraphe passe à la section voisine aux extrémités) ; Entrée ou clic sur une carte place le curseur au début du bloc dans l'éditeur ; Alt+Maj+E replie ou déplie tout.
+- **Résumé d'un paragraphe** : sa première phrase, sur trois lignes au plus.
+- **Compteur de mots** : les paragraphes seulement, comme côté API (les titres de section ne comptent pas).
+- **Entrée en fin de titre** va dans le premier paragraphe s'il est vide, au lieu d'en créer un autre.
 
 ## Interface
 

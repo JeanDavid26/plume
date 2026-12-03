@@ -12,3 +12,6 @@ test-results/
 playwright-report/
 .DS_Store
 vite.config.ts.timestamp-*
+
+# Session de test des e2e (Playwright)
+apps/web/e2e/.auth/

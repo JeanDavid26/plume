@@ -5,6 +5,7 @@ const scope: ReviewScope = {
   apiUrl: 'http://api.test/api',
   essayId: 'es_aaaaaaaa0001',
   sectionId: 'sc_aaaaaaaa0001',
+  apiToken: 'jeton-relecture',
 };
 
 const now = '2026-12-02T10:00:00.000Z';
@@ -137,6 +138,11 @@ describe('outils MCP', () => {
     const [url, init] = fetchFn.mock.calls.at(-1)!;
     expect(String(url)).toBe('http://api.test/api/hints');
     expect(JSON.parse(String(init?.body))).toEqual({ ...input, essayId: scope.essayId });
+    // Tous les appels portent le jeton de la relecture
+    for (const [, callInit] of fetchFn.mock.calls) {
+      expect(new Headers(callInit?.headers).get('authorization')).toBe('Bearer jeton-relecture');
+    }
+    expect(new Headers(init?.headers).get('content-type')).toBe('application/json');
   });
 
   it('add_hint refuse une phrase hors de la section, sans appeler l’API', async () => {

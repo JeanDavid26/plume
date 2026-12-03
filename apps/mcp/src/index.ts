@@ -15,11 +15,18 @@ import { addHint, getCarnet, getSection, type ReviewScope, type ToolResult } fro
  * La section relue est fixée par l'environnement : le modèle ne choisit pas ce qu'il lit.
  */
 function scopeFromEnv(env: NodeJS.ProcessEnv): ReviewScope {
-  const { PLUME_API_URL, PLUME_ESSAY_ID, PLUME_SECTION_ID } = env;
-  if (!PLUME_API_URL || !PLUME_ESSAY_ID || !PLUME_SECTION_ID) {
-    throw new Error('PLUME_API_URL, PLUME_ESSAY_ID et PLUME_SECTION_ID sont requis');
+  const { PLUME_API_URL, PLUME_ESSAY_ID, PLUME_SECTION_ID, PLUME_API_TOKEN } = env;
+  if (!PLUME_API_URL || !PLUME_ESSAY_ID || !PLUME_SECTION_ID || !PLUME_API_TOKEN) {
+    throw new Error(
+      'PLUME_API_URL, PLUME_ESSAY_ID, PLUME_SECTION_ID et PLUME_API_TOKEN sont requis',
+    );
   }
-  return { apiUrl: PLUME_API_URL, essayId: PLUME_ESSAY_ID, sectionId: PLUME_SECTION_ID };
+  return {
+    apiUrl: PLUME_API_URL,
+    essayId: PLUME_ESSAY_ID,
+    sectionId: PLUME_SECTION_ID,
+    apiToken: PLUME_API_TOKEN,
+  };
 }
 
 const scope = scopeFromEnv(process.env);

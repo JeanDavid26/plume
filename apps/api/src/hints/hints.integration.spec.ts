@@ -1,16 +1,18 @@
-import request from 'supertest';
-import type { App } from 'supertest/types';
 import { Essay, HintView, type CreateHintRequest } from '@plume/shared';
-import { createTestApp, type TestApp } from '../testing/test-app';
+import { createTestApp, type TestAgent, type TestApp } from '../testing/test-app';
 
 jest.setTimeout(120_000);
 
 let t: TestApp;
-let http: () => ReturnType<typeof request>;
+let http: () => TestAgent;
 
 beforeAll(async () => {
   t = await createTestApp();
-  http = () => request(t.app.getHttpServer() as App);
+});
+// Chaque test commence connecté (reset vide aussi les comptes et les sessions)
+beforeEach(async () => {
+  const session = await t.login();
+  http = () => session.agent;
 });
 afterEach(() => t.reset());
 afterAll(() => t.close());

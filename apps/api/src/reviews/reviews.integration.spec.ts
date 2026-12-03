@@ -1,14 +1,12 @@
 import { resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
-import request from 'supertest';
-import type { App } from 'supertest/types';
 import { Essay, HintView, Review } from '@plume/shared';
-import { createTestApp, type TestApp } from '../testing/test-app';
+import { createTestApp, type TestAgent, type TestApp } from '../testing/test-app';
 
 jest.setTimeout(120_000);
 
 let t: TestApp;
-let http: () => ReturnType<typeof request>;
+let http: () => TestAgent;
 
 // Le faux `claude` passe par le vrai serveur MCP, qui appelle l'API : elle doit écouter
 beforeAll(async () => {
@@ -17,7 +15,11 @@ beforeAll(async () => {
   const { port } = t.app.getHttpServer().address() as AddressInfo;
   process.env.PLUME_API_URL = `http://127.0.0.1:${port}/api`;
   process.env.PLUME_CLAUDE_BIN = resolve(__dirname, '../../scripts/fake-claude.cjs');
-  http = () => request(t.app.getHttpServer() as App);
+});
+// Chaque test commence connecté (reset vide aussi les comptes et les sessions)
+beforeEach(async () => {
+  const session = await t.login();
+  http = () => session.agent;
 });
 afterEach(async () => {
   delete process.env.FAKE_CLAUDE_FAIL;

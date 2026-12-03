@@ -10,7 +10,6 @@ import {
   Query,
   Req,
   Res,
-  UseGuards,
 } from '@nestjs/common';
 import type { CookieOptions, Request, Response } from 'express';
 import { z } from 'zod';
@@ -18,7 +17,7 @@ import { AuthProvider, toCurrentUser, type CurrentUser, type User } from '@plume
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { AuthService } from './auth.service';
 import { PROVIDERS } from './providers';
-import { AuthUser, Public, SESSION_COOKIE, SessionGuard } from './session.guard';
+import { AuthUser, Public, SESSION_COOKIE } from './session.guard';
 import { readCookie, safeReturnTo } from './tokens';
 
 const STATE_COOKIE = 'plume_oauth_state';
@@ -102,7 +101,6 @@ export class AuthController {
     }
   }
 
-  @UseGuards(SessionGuard)
   @Get('me')
   me(@AuthUser() user: User): CurrentUser {
     return toCurrentUser(user);

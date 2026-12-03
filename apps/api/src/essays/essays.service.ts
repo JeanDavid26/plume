@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -16,7 +17,6 @@ import {
   exportableFromEssay,
   exportFileName,
   newId,
-  LEGACY_OWNER_ID,
   type EssayOp,
   type EssaySummary,
   type Note,
@@ -50,12 +50,10 @@ export class EssaysService {
     private readonly hints: HintsService,
   ) {}
 
-  async list(): Promise<EssaySummary[]> {
+  /** Les méthodes prennent l'utilisateur connecté : un essai d'un autre compte est introuvable (404). */
+  async list(ownerId: string): Promise<EssaySummary[]> {
     const docs = await this.essayModel
-      .find(
-        { ownerId: LEGACY_OWNER_ID },
-        { title: 1, stage: 1, wordCount: 1, createdAt: 1, updatedAt: 1 },
-      )
+      .find({ ownerId }, { title: 1, stage: 1, wordCount: 1, createdAt: 1, updatedAt: 1 })
       .sort({ updatedAt: -1 })
       .lean();
     return docs.map((d) => ({
@@ -68,23 +66,24 @@ export class EssaysService {
     }));
   }
 
-  async get(id: string): Promise<Essay> {
-    return essayFromDoc(await this.findDoc(id));
+  async get(ownerId: string, id: string): Promise<Essay> {
+    return essayFromDoc(await this.findDoc(ownerId, id));
   }
 
   /** Idempotent : si l'ID fourni existe déjà, renvoie l'essai existant (rejeu hors ligne). */
-  async create(input: {
-    id?: string;
-    title?: string;
-  }): Promise<{ essay: Essay; created: boolean }> {
+  async create(
+    ownerId: string,
+    input: { id?: string; title?: string },
+  ): Promise<{ essay: Essay; created: boolean }> {
     if (input.id) {
       const existing = await this.essayModel.findById(input.id).lean();
+      // L'ID est choisi par le client : déjà pris par un autre compte, on refuse sans rien dire de plus
+      if (existing && existing.ownerId !== ownerId) throw new ConflictException('ID déjà utilisé');
       if (existing) return { essay: essayFromDoc(existing), created: false };
     }
     const essay = createEssay({
       id: input.id ?? newId('essay'),
-      // Remplacé par l'utilisateur connecté quand l'authentification sera branchée
-      ownerId: LEGACY_OWNER_ID,
+      ownerId,
       title: input.title ?? '',
       now: new Date().toISOString(),
       newId,
@@ -94,27 +93,33 @@ export class EssaysService {
   }
 
   /** Titre et/ou étape. */
-  async update(id: string, patch: UpdateEssayRequest): Promise<Essay> {
+  async update(ownerId: string, id: string, patch: UpdateEssayRequest): Promise<Essay> {
     const doc = await this.essayModel
-      .findByIdAndUpdate(id, { ...patch, updatedAt: new Date() }, { returnDocument: 'after' })
+      .findOneAndUpdate(
+        { _id: id, ownerId },
+        { ...patch, updatedAt: new Date() },
+        { returnDocument: 'after' },
+      )
       .lean();
     if (!doc) throw new NotFoundException(`Essai ${id} introuvable`);
     return essayFromDoc(doc);
   }
 
   /** Supprime l'essai et ses notes. Idempotent. */
-  async remove(id: string): Promise<void> {
+  async remove(ownerId: string, id: string): Promise<void> {
     await this.inTransaction(async (session) => {
-      await this.essayModel.deleteOne({ _id: id }, { session });
+      const { deletedCount } = await this.essayModel.deleteOne({ _id: id, ownerId }, { session });
+      // Pas à lui (ou déjà supprimé) : on ne touche pas aux notes et indices
+      if (deletedCount === 0) return;
       await this.notes.deleteByEssay(id, session);
       await this.hints.deleteByEssay(id, session);
     });
   }
 
   /** Copie l'essai (nouveaux IDs partout) et ses notes, cibles remappées. */
-  async duplicate(id: string): Promise<Essay> {
+  async duplicate(ownerId: string, id: string): Promise<Essay> {
     return this.inTransaction(async (session) => {
-      const source = essayFromDoc(await this.findDoc(id, session));
+      const source = essayFromDoc(await this.findDoc(ownerId, id, session));
       const now = new Date();
       const { essay, idMap } = duplicateEssay(source, {
         id: newId('essay'),
@@ -139,18 +144,19 @@ export class EssaysService {
    * fonction partagée `applyOps`, revalidé puis réécrit ; les notes « save for later » du
    * lot sont créées dans la même transaction.
    */
-  async applyOps(id: string, ops: readonly EssayOp[]): Promise<ApplyOpsResult> {
+  async applyOps(ownerId: string, id: string, ops: readonly EssayOp[]): Promise<ApplyOpsResult> {
     const notes: Note[] = [];
     for (const op of ops) {
       if (op.type !== 'saveForLater') continue;
       if (op.note.essayId !== id) {
         throw new BadRequestException(`La note ${op.note.id} n'appartient pas à l'essai ${id}`);
       }
-      notes.push(op.note);
+      // Le propriétaire vient de la session, pas du client
+      notes.push({ ...op.note, ownerId });
     }
 
     return this.inTransaction(async (session) => {
-      const current = essayFromDoc(await this.findDoc(id, session));
+      const current = essayFromDoc(await this.findDoc(ownerId, id, session));
       const next = applyOps(current, ops, new Date().toISOString());
 
       const issues = [
@@ -163,14 +169,14 @@ export class EssaysService {
 
       const doc = essayToDoc(next);
       await this.essayModel.replaceOne({ _id: id }, doc, { session });
-      await this.notes.upsertMany(notes, session);
+      await this.notes.upsertMany(ownerId, notes, session);
       return { updatedAt: next.updatedAt, wordCount: doc.wordCount };
     });
   }
 
   /** Export de l'essai enregistré (variantes actives seulement). */
-  async export(id: string, format: 'md' | 'docx' | 'pdf'): Promise<ExportedFile> {
-    const essay = essayFromDoc(await this.findDoc(id));
+  async export(ownerId: string, id: string, format: 'md' | 'docx' | 'pdf'): Promise<ExportedFile> {
+    const essay = essayFromDoc(await this.findDoc(ownerId, id));
     const exportable = exportableFromEssay(essay);
     if (format === 'md') {
       return {
@@ -193,9 +199,9 @@ export class EssaysService {
     };
   }
 
-  private async findDoc(id: string, session?: ClientSession): Promise<EssayDoc> {
+  private async findDoc(ownerId: string, id: string, session?: ClientSession): Promise<EssayDoc> {
     const doc = await this.essayModel
-      .findById(id)
+      .findOne({ _id: id, ownerId })
       .session(session ?? null)
       .lean();
     if (!doc) throw new NotFoundException(`Essai ${id} introuvable`);

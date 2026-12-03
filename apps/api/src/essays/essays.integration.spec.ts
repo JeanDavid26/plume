@@ -1,16 +1,27 @@
-import request from 'supertest';
-import type { App } from 'supertest/types';
-import { Essay, EssaySummary, newId, type EssayOp, type Note } from '@plume/shared';
-import { createTestApp, type TestApp } from '../testing/test-app';
+import {
+  Essay,
+  EssaySummary,
+  newId,
+  type EssayOp,
+  type Note,
+  type CurrentUser,
+} from '@plume/shared';
+import { createTestApp, type TestAgent, type TestApp } from '../testing/test-app';
 
 jest.setTimeout(120_000);
 
 let t: TestApp;
-let http: () => ReturnType<typeof request>;
+let http: () => TestAgent;
+let me: CurrentUser;
 
 beforeAll(async () => {
   t = await createTestApp();
-  http = () => request(t.app.getHttpServer() as App);
+});
+// Chaque test commence connecté (reset vide aussi les comptes et les sessions)
+beforeEach(async () => {
+  const session = await t.login();
+  http = () => session.agent;
+  me = session.user;
 });
 afterEach(() => t.reset());
 afterAll(() => t.close());
@@ -32,7 +43,7 @@ function saveForLaterNote(essayId: string, body: string): Note {
   const now = new Date().toISOString();
   return {
     id: newId('note'),
-    ownerId: 'me',
+    ownerId: me.id,
     essayId,
     target: { kind: 'essay', id: essayId },
     body,
@@ -48,7 +59,7 @@ describe('essais : création, lecture, liste, renommage', () => {
   it('crée un essai valide avec une section et un paragraphe vides', async () => {
     const essay = await createEssay();
     expect(essay.title).toBe('Mon essai');
-    expect(essay.ownerId).toBe('me');
+    expect(essay.ownerId).toBe(me.id);
     expect(essay.sections).toHaveLength(1);
     expect(essay.sections[0]!.paragraphs).toEqual([
       { id: expect.stringMatching(/^pg_/), sentences: [] },

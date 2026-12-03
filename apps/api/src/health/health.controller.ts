@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { Public } from '../auth/session.guard';
 import { InjectConnection } from '@nestjs/mongoose';
 import type { Connection } from 'mongoose';
 
@@ -11,6 +12,7 @@ export interface HealthStatus {
 export class HealthController {
   constructor(@InjectConnection() private readonly connection: Connection) {}
 
+  @Public()
   @Get()
   check(): HealthStatus {
     // 1 = connected (mongoose ConnectionStates)

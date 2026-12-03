@@ -142,6 +142,11 @@ export class AuthService {
     return user ? userFromDoc(user) : null;
   }
 
+  async userById(id: string): Promise<User | null> {
+    const user = await this.users.findById(id).lean();
+    return user ? userFromDoc(user) : null;
+  }
+
   async deleteSession(token: string): Promise<void> {
     await this.sessions.deleteOne({ _id: hashToken(token) });
   }

@@ -6,7 +6,6 @@ import {
   collectIds,
   Hint,
   newId,
-  LEGACY_OWNER_ID,
   sentenceText,
   type CreateHintRequest,
   type Essay,
@@ -35,8 +34,8 @@ export class HintsService {
     @InjectModel(ESSAY_MODEL) private readonly essayModel: Model<EssayDoc>,
   ) {}
 
-  async create(input: CreateHintRequest): Promise<HintView> {
-    const essay = await this.essay(input.essayId);
+  async create(ownerId: string, input: CreateHintRequest): Promise<HintView> {
+    const essay = await this.essay(ownerId, input.essayId);
     const sentence = essay.sections
       .flatMap((s) => s.paragraphs)
       .flatMap((p) => p.sentences)
@@ -64,7 +63,7 @@ export class HintsService {
     const now = new Date();
     const doc: HintDoc = {
       _id: newId('hint'),
-      ownerId: LEGACY_OWNER_ID,
+      ownerId,
       ...input,
       quote: input.quote.trim(),
       question: input.question.trim(),
@@ -79,15 +78,19 @@ export class HintsService {
   }
 
   /** Indices d'un essai ; `orphan` si leur phrase a disparu. */
-  async list(essayId: string): Promise<HintView[]> {
-    const ids = collectIds(await this.essay(essayId));
+  async list(ownerId: string, essayId: string): Promise<HintView[]> {
+    const ids = collectIds(await this.essay(ownerId, essayId));
     const docs = await this.hintModel.find({ essayId }).sort({ createdAt: 1, _id: 1 }).lean();
     return docs.map((doc) => ({ ...hintFromDoc(doc), orphan: !ids.sentences.has(doc.sentenceId) }));
   }
 
-  async update(id: string, patch: UpdateHintRequest): Promise<Hint> {
+  async update(ownerId: string, id: string, patch: UpdateHintRequest): Promise<Hint> {
     const doc = await this.hintModel
-      .findByIdAndUpdate(id, { ...patch, updatedAt: new Date() }, { returnDocument: 'after' })
+      .findOneAndUpdate(
+        { _id: id, ownerId },
+        { ...patch, updatedAt: new Date() },
+        { returnDocument: 'after' },
+      )
       .lean();
     if (!doc) throw new NotFoundException(`Indice ${id} introuvable`);
     return hintFromDoc(doc);
@@ -102,8 +105,8 @@ export class HintsService {
     await this.hintModel.deleteMany({ essayId }, { session });
   }
 
-  private async essay(id: string): Promise<Essay> {
-    const doc = await this.essayModel.findById(id).lean();
+  private async essay(ownerId: string, id: string): Promise<Essay> {
+    const doc = await this.essayModel.findOne({ _id: id, ownerId }).lean();
     if (!doc) throw new NotFoundException(`Essai ${id} introuvable`);
     return essayFromDoc(doc);
   }

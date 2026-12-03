@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientSession, Model } from 'mongoose';
 import {
@@ -6,7 +11,6 @@ import {
   isOrphanTarget,
   newId,
   Note,
-  LEGACY_OWNER_ID,
   type Essay,
   type EssayIds,
   type ListNotesQuery,
@@ -40,8 +44,9 @@ export class NotesService {
     @InjectModel(ESSAY_MODEL) private readonly essayModel: Model<EssayDoc>,
   ) {}
 
-  async list(query: ListNotesQuery): Promise<NoteView[]> {
-    const ids = await this.essayIds(query.essayId);
+  /** Notes des essais de l'utilisateur seulement : l'essai d'un autre compte est introuvable. */
+  async list(ownerId: string, query: ListNotesQuery): Promise<NoteView[]> {
+    const ids = await this.essayIds(ownerId, query.essayId);
     const filter: Record<string, string> = { essayId: query.essayId };
     if (query.kind) filter['target.kind'] = query.kind;
     if (query.targetId) filter['target.id'] = query.targetId;
@@ -50,16 +55,17 @@ export class NotesService {
   }
 
   /** Création ou mise à jour (idempotent) ; la date de création est conservée. */
-  async upsert(id: string, input: UpsertNoteRequest): Promise<NoteView> {
-    const ids = await this.essayIds(input.essayId);
+  async upsert(ownerId: string, id: string, input: UpsertNoteRequest): Promise<NoteView> {
+    const ids = await this.essayIds(ownerId, input.essayId);
     const existing = await this.noteModel.findById(id).lean();
+    if (existing && existing.ownerId !== ownerId) throw new ConflictException('ID déjà utilisé');
     if (existing && existing.essayId !== input.essayId) {
       throw new BadRequestException(`La note ${id} appartient à un autre essai`);
     }
     const now = new Date().toISOString();
     const note: Note = {
       id,
-      ownerId: LEGACY_OWNER_ID,
+      ownerId,
       ...input,
       createdAt: existing ? toIso(existing.createdAt) : now,
       updatedAt: now,
@@ -69,26 +75,31 @@ export class NotesService {
   }
 
   /** Idempotent. */
-  async remove(id: string): Promise<void> {
-    await this.noteModel.deleteOne({ _id: id });
+  async remove(ownerId: string, id: string): Promise<void> {
+    await this.noteModel.deleteOne({ _id: id, ownerId });
   }
 
   private view(note: Note, ids: EssayIds): NoteView {
     return { ...note, orphan: isOrphanTarget(note.target, note.essayId, ids) };
   }
 
-  private async essayIds(essayId: string): Promise<EssayIds> {
-    const essay = await this.essayModel.findById(essayId, { sections: 1 }).lean();
+  private async essayIds(ownerId: string, essayId: string): Promise<EssayIds> {
+    const essay = await this.essayModel.findOne({ _id: essayId, ownerId }, { sections: 1 }).lean();
     if (!essay) throw new NotFoundException(`Essai ${essayId} introuvable`);
     return collectIds({ sections: essay.sections } as Pick<Essay, 'sections'> as Essay);
   }
 
   /** Création ou remplacement idempotent (rejeu de la file hors ligne). */
-  async upsertMany(notes: readonly Note[], session: ClientSession): Promise<void> {
+  async upsertMany(ownerId: string, notes: readonly Note[], session: ClientSession): Promise<void> {
     if (notes.length === 0) return;
+    // Filtre sur le propriétaire : l'ID d'une note d'un autre compte fait échouer le lot
     await this.noteModel.bulkWrite(
       notes.map((note) => ({
-        replaceOne: { filter: { _id: note.id }, replacement: noteToDoc(note), upsert: true },
+        replaceOne: {
+          filter: { _id: note.id, ownerId },
+          replacement: noteToDoc({ ...note, ownerId }),
+          upsert: true,
+        },
       })),
       { session },
     );

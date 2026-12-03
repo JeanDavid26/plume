@@ -11,6 +11,7 @@ import type { Model } from 'mongoose';
 import { newId, sentenceText, type EssayStage, type Review } from '@plume/shared';
 import { essayFromDoc } from '../essays/essay.mapper';
 import { ESSAY_MODEL, type EssayDoc } from '../essays/essay.schema';
+import { ReviewTokens } from '../auth/review-tokens';
 import { HintsService } from '../hints/hints.service';
 
 /** Lance une relecture et rend la main quand elle est finie (les indices passent par l'API). */
@@ -18,8 +19,12 @@ export type ReviewRunner = (job: {
   essayId: string;
   sectionId: string;
   stage: EssayStage;
+  /** Jeton du serveur MCP : agit pour l'auteur, limité à cet essai et à la durée de la relecture. */
+  apiToken: string;
 }) => Promise<void>;
 export const REVIEW_RUNNER = Symbol('REVIEW_RUNNER');
+/** Durée maximale d'une relecture (le jeton expire un peu après). */
+export const REVIEW_TIMEOUT_MS = Symbol('REVIEW_TIMEOUT_MS');
 
 /**
  * Relectures en cours ou récentes, gardées en mémoire : c'est un suivi de tâche, pas une
@@ -28,16 +33,18 @@ export const REVIEW_RUNNER = Symbol('REVIEW_RUNNER');
 @Injectable()
 export class ReviewsService {
   private readonly logger = new Logger(ReviewsService.name);
-  private readonly reviews = new Map<string, Review>();
+  private readonly reviews = new Map<string, Review & { ownerId: string }>();
 
   constructor(
     @InjectModel(ESSAY_MODEL) private readonly essayModel: Model<EssayDoc>,
     private readonly hints: HintsService,
+    private readonly tokens: ReviewTokens,
     @Inject(REVIEW_RUNNER) private readonly runner: ReviewRunner,
+    @Inject(REVIEW_TIMEOUT_MS) private readonly timeoutMs: number,
   ) {}
 
-  async start(essayId: string, sectionId: string): Promise<Review> {
-    const doc = await this.essayModel.findById(essayId).lean();
+  async start(ownerId: string, essayId: string, sectionId: string): Promise<Review> {
+    const doc = await this.essayModel.findOne({ _id: essayId, ownerId }).lean();
     if (!doc) throw new NotFoundException(`Essai ${essayId} introuvable`);
     const essay = essayFromDoc(doc);
     const section = essay.sections.find((s) => s.id === sectionId);
@@ -49,7 +56,8 @@ export class ReviewsService {
     }
 
     const startedAt = new Date();
-    const review: Review = {
+    const review: Review & { ownerId: string } = {
+      ownerId,
       id: newId('hint').replace(/^hn_/, 'rv_'),
       essayId,
       sectionId,
@@ -59,27 +67,40 @@ export class ReviewsService {
     };
     this.reviews.set(review.id, review);
     void this.run(review, essay.stage, startedAt);
-    return review;
+    return publicReview(review);
   }
 
-  get(id: string): Review {
+  get(ownerId: string, id: string): Review {
     const review = this.reviews.get(id);
-    if (!review) throw new NotFoundException(`Relecture ${id} introuvable`);
-    return review;
+    if (!review || review.ownerId !== ownerId) {
+      throw new NotFoundException(`Relecture ${id} introuvable`);
+    }
+    return publicReview(review);
   }
 
-  private async run(review: Review, stage: EssayStage, startedAt: Date): Promise<void> {
-    let next: Review;
+  private async run(
+    review: Review & { ownerId: string },
+    stage: EssayStage,
+    startedAt: Date,
+  ): Promise<void> {
+    let next: Review & { ownerId: string };
+    const apiToken = this.tokens.issue(review.ownerId, review.essayId, this.timeoutMs + 60_000);
     try {
-      await this.runner({ essayId: review.essayId, sectionId: review.sectionId, stage });
+      await this.runner({ essayId: review.essayId, sectionId: review.sectionId, stage, apiToken });
       next = { ...review, status: 'done' };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(`Relecture ${review.id} : ${message}`);
       next = { ...review, status: 'failed', error: message };
+    } finally {
+      this.tokens.revoke(apiToken);
     }
     next.hintCount = await this.hints.countSince(review.essayId, startedAt);
     next.finishedAt = new Date().toISOString();
     this.reviews.set(review.id, next);
   }
+}
+
+function publicReview({ ownerId: _ownerId, ...review }: Review & { ownerId: string }): Review {
+  return review;
 }

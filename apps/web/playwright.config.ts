@@ -7,9 +7,12 @@ const WEB_PORT = 5174;
 // 127.0.0.1 plutôt que localhost : le client HTTP de Playwright peut mettre plusieurs
 // secondes à établir une connexion vers « localhost » selon la configuration réseau.
 const HOST = '127.0.0.1';
+export const AUTH_STATE = 'e2e/.auth/state.json';
 
 export default defineConfig({
   testDir: 'e2e',
+  // Connexion de test une fois pour toutes, session partagée par les tests (storageState)
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: false,
   workers: 1,
   timeout: 30_000,
@@ -19,6 +22,7 @@ export default defineConfig({
     // Chrome installé sur la machine : pas de navigateur à télécharger
     channel: 'chrome',
     trace: 'retain-on-failure',
+    storageState: AUTH_STATE,
   },
   webServer: [
     {

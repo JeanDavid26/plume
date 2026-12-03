@@ -18,6 +18,8 @@ export interface ReviewScope {
   apiUrl: string;
   essayId: string;
   sectionId: string;
+  /** Jeton de la relecture, donné par l'API : limité à cet essai et à la durée de la relecture. */
+  apiToken: string;
 }
 
 export interface ToolResult {
@@ -26,6 +28,15 @@ export interface ToolResult {
 }
 
 type Fetch = typeof fetch;
+
+/** Chaque appel à l'API porte le jeton de la relecture. */
+function withToken(scope: ReviewScope, fetchFn: Fetch): Fetch {
+  return (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.set('authorization', `Bearer ${scope.apiToken}`);
+    return fetchFn(input, { ...init, headers });
+  };
+}
 
 async function getJson(fetchFn: Fetch, url: string): Promise<unknown> {
   const res = await fetchFn(url);
@@ -45,6 +56,7 @@ async function loadSection(scope: ReviewScope, fetchFn: Fetch) {
  * donnés sur elle (ouverts, corrigés ou ignorés) : le modèle évite ainsi de les reproposer.
  */
 export async function getSection(scope: ReviewScope, fetchFn: Fetch = fetch): Promise<ToolResult> {
+  fetchFn = withToken(scope, fetchFn);
   const { essay, section } = await loadSection(scope, fetchFn);
   const hints = HintView.array().parse(
     await getJson(fetchFn, `${scope.apiUrl}/hints?essayId=${encodeURIComponent(scope.essayId)}`),
@@ -78,6 +90,7 @@ export async function getSection(scope: ReviewScope, fetchFn: Fetch = fetch): Pr
 
 /** Les catégories d'erreurs et le carnet de l'auteur (erreurs à surveiller seulement). */
 export async function getCarnet(scope: ReviewScope, fetchFn: Fetch = fetch): Promise<ToolResult> {
+  fetchFn = withToken(scope, fetchFn);
   const mistakes = Mistake.array().parse(await getJson(fetchFn, `${scope.apiUrl}/mistakes`));
   return {
     text: JSON.stringify(
@@ -106,6 +119,7 @@ export async function addHint(
   input: AddHintInput,
   fetchFn: Fetch = fetch,
 ): Promise<ToolResult> {
+  fetchFn = withToken(scope, fetchFn);
   const { section } = await loadSection(scope, fetchFn);
   const inSection = section.paragraphs.some((p) =>
     p.sentences.some((s) => s.id === input.sentenceId),

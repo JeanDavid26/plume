@@ -1,5 +1,6 @@
 import {
   createParamDecorator,
+  ForbiddenException,
   Injectable,
   SetMetadata,
   UnauthorizedException,
@@ -10,10 +11,12 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import type { User } from '@plume/shared';
 import { AuthService } from './auth.service';
+import { ReviewTokens } from './review-tokens';
 import { readCookie } from './tokens';
 
 export const SESSION_COOKIE = 'plume_session';
 const IS_PUBLIC = 'plume:public';
+const REVIEW_ACCESS = 'plume:review-access';
 
 export interface AuthedRequest extends Request {
   user?: User;
@@ -22,6 +25,9 @@ export interface AuthedRequest extends Request {
 /** Route accessible sans être connecté. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
+/** Route ouverte au serveur MCP d'une relecture (jeton limité à l'essai relu). */
+export const ReviewAccess = () => SetMetadata(REVIEW_ACCESS, true);
+
 /** Utilisateur connecté (posé par SessionGuard). */
 export const AuthUser = createParamDecorator((_: unknown, context: ExecutionContext): User => {
   const user = context.switchToHttp().getRequest<AuthedRequest>().user;
@@ -29,21 +35,57 @@ export const AuthUser = createParamDecorator((_: unknown, context: ExecutionCont
   return user;
 });
 
-/** Exige une session valide (cookie `plume_session`), sauf sur les routes `@Public()`. */
+/** Essai visé par une requête : paramètre `:id` des routes d'essai, `essayId` en query ou corps. */
+function targetEssayId(request: Request): string | undefined {
+  const path = request.originalUrl.split('?')[0] ?? '';
+  const essayRoute = /\/essays\/([^/]+)/.exec(path)?.[1];
+  const query = request.query?.essayId;
+  const body = (request.body as { essayId?: unknown } | undefined)?.essayId;
+  for (const value of [essayRoute, query, body]) if (typeof value === 'string') return value;
+  return undefined;
+}
+
+/**
+ * Garde global. Exige une session (cookie `plume_session`), sauf sur les routes `@Public()`.
+ * Les routes `@ReviewAccess()` acceptent aussi le jeton d'une relecture (`Authorization:
+ * Bearer`), seulement pour l'essai relu.
+ */
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(
     private readonly auth: AuthService,
+    private readonly reviewTokens: ReviewTokens,
     private readonly reflector: Reflector,
   ) {}
 
+  private flag(key: string, context: ExecutionContext): boolean {
+    return (
+      this.reflector.getAllAndOverride<boolean>(key, [context.getHandler(), context.getClass()]) ??
+      false
+    );
+  }
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (isPublic) return true;
+    if (this.flag(IS_PUBLIC, context)) return true;
     const request = context.switchToHttp().getRequest<AuthedRequest>();
+
+    const bearer = /^Bearer (\S+)$/.exec(request.headers.authorization ?? '')?.[1];
+    if (bearer) {
+      const grant = this.reviewTokens.resolve(bearer);
+      if (!grant) throw new UnauthorizedException('Jeton de relecture invalide ou expiré');
+      if (!this.flag(REVIEW_ACCESS, context)) {
+        throw new ForbiddenException('Jeton de relecture : route non autorisée');
+      }
+      const essayId = targetEssayId(request);
+      if (essayId !== undefined && essayId !== grant.essayId) {
+        throw new ForbiddenException('Jeton de relecture : autre essai');
+      }
+      const user = await this.auth.userById(grant.userId);
+      if (!user) throw new UnauthorizedException('Jeton de relecture invalide');
+      request.user = user;
+      return true;
+    }
+
     const token = readCookie(request.headers.cookie, SESSION_COOKIE);
     const user = token ? await this.auth.userForToken(token) : null;
     if (!user) throw new UnauthorizedException('Connexion requise');

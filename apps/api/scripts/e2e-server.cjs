@@ -8,6 +8,9 @@ const { AppModule } = require('../dist/app.module');
 const { configureApp } = require('../dist/app.setup');
 
 async function main() {
+  // Connexion de test (POST /api/auth/test-login) : les tests e2e ne passent pas par un vrai fournisseur
+  process.env.PLUME_TEST_LOGIN = '1';
+  process.env.PLUME_PUBLIC_URL ??= 'http://127.0.0.1:5174';
   const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   const app = await NestFactory.create(AppModule.forRoot(replSet.getUri('plume-e2e')), {
     logger: ['error', 'warn'],

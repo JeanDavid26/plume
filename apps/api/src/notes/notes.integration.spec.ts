@@ -1,16 +1,20 @@
-import request from 'supertest';
-import type { App } from 'supertest/types';
-import { Essay, newId, NoteView, type UpsertNoteRequest } from '@plume/shared';
-import { createTestApp, type TestApp } from '../testing/test-app';
+import { Essay, newId, NoteView, type UpsertNoteRequest, type CurrentUser } from '@plume/shared';
+import { createTestApp, type TestAgent, type TestApp } from '../testing/test-app';
 
 jest.setTimeout(120_000);
 
 let t: TestApp;
-let http: () => ReturnType<typeof request>;
+let http: () => TestAgent;
+let me: CurrentUser;
 
 beforeAll(async () => {
   t = await createTestApp();
-  http = () => request(t.app.getHttpServer() as App);
+});
+// Chaque test commence connecté (reset vide aussi les comptes et les sessions)
+beforeEach(async () => {
+  const session = await t.login();
+  http = () => session.agent;
+  me = session.user;
 });
 afterEach(() => t.reset());
 afterAll(() => t.close());
@@ -53,7 +57,7 @@ describe('notes', () => {
     );
     expect(created).toMatchObject({
       id,
-      ownerId: 'me',
+      ownerId: me.id,
       orphan: false,
       body: 'Trouver une **source**',
     });

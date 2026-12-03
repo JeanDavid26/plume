@@ -19,6 +19,7 @@ export const NoteId = idSchema('note');
 export const MistakeId = idSchema('mistake');
 export const HintId = idSchema('hint');
 export const UserId = idSchema('user');
+export const ApiTokenId = idSchema('token');
 
 /** Propriétaire d'un document : un utilisateur, ou « me » tant que la migration n'a pas eu lieu. */
 export const OwnerIdSchema = z.union([UserId, z.literal(LEGACY_OWNER_ID)]);

@@ -230,3 +230,8 @@ Validés : bouton dans Plume qui lance Claude Code (abonnement, pas l'API au tok
 - **Une session expirée ne fait rien perdre** : un 401 est traité comme « à réessayer » (comme une coupure réseau), jamais comme un refus définitif ; brouillons et notes en attente repartent après reconnexion.
 - **Bases locales par compte** : `plume-<userId>` (brouillons) et `plume-notes-<userId>` (notes en attente). Deux comptes sur un même navigateur ne se voient pas ; à la déconnexion, les données non envoyées restent dans la base du compte. Les anciennes bases (`plume`, `plume-notes`) sont reprises par le premier compte connecté sur ce navigateur.
 - **Page de connexion** : un bouton par fournisseur configuré (lien vers l'API, navigation complète), messages pour une connexion annulée, expirée ou échouée, et formulaire de connexion de test seulement si l'API l'active.
+
+## Accès Claude (jetons personnels)
+
+- **Serveur MCP en HTTP dans l'API plutôt que local** : chaque utilisateur branche son propre Claude Code sur `/api/mcp` avec un jeton personnel (`claude mcp add --transport http … --header "Authorization: Bearer …"`), sans rien installer ni distribuer. Les connecteurs claude.ai / Claude Desktop (OAuth) restent pour plus tard.
+- **Jetons personnels** : `plume_…` (le préfixe les distingue des jetons de relecture internes), nommés par l'utilisateur, montrés une seule fois ; seuls l'empreinte et les 12 premiers caractères (pour les reconnaître) sont gardés. Pas d'expiration : révocables, avec la date de dernière utilisation.

@@ -13,6 +13,7 @@ export function sequentialIds() {
     mistake: 'er',
     hint: 'hn',
     user: 'us',
+    token: 'tk',
   };
   return (kind: IdKind) => `${prefix[kind]}_test${String(++n).padStart(4, '0')}`;
 }

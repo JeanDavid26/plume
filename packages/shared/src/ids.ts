@@ -12,6 +12,7 @@ export const ID_PREFIXES = {
   mistake: 'er',
   hint: 'hn',
   user: 'us',
+  token: 'tk',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;
@@ -20,7 +21,7 @@ export type IdPrefix = (typeof ID_PREFIXES)[IdKind];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const ID_BODY_LENGTH = 12;
 
-export const ID_PATTERN = /^(es|sc|pg|st|vr|nt|er|hn|us)_[A-Za-z0-9]{8,24}$/;
+export const ID_PATTERN = /^(es|sc|pg|st|vr|nt|er|hn|us|tk)_[A-Za-z0-9]{8,24}$/;
 
 export function newId(kind: IdKind): string {
   let body = '';

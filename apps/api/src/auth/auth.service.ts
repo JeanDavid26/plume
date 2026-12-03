@@ -12,6 +12,7 @@ import {
   type SessionDoc,
   type UserDoc,
 } from './auth.schema';
+import { LegacyMigration } from './legacy-migration';
 import { OAuthError, PROVIDERS, type HttpFetch, type ProviderProfile } from './providers';
 import { hashToken, pkceChallenge, randomToken } from './tokens';
 
@@ -41,6 +42,7 @@ export class AuthService {
     @InjectModel(OAUTH_STATE_MODEL) private readonly states: Model<OAuthStateDoc>,
     @Inject(AUTH_CONFIG) readonly config: AuthConfig,
     @Inject(OAUTH_HTTP) private readonly http: HttpFetch,
+    private readonly migration: LegacyMigration,
   ) {}
 
   /** Fournisseurs dont les identifiants sont renseignés. */
@@ -104,7 +106,10 @@ export class AuthService {
     return { user: await this.upsertUser(provider, profile), returnTo: pending.returnTo };
   }
 
-  /** Compte de cette identité, créé à la première connexion ; nom, email et avatar suivent le fournisseur. */
+  /**
+   * Compte de cette identité, créé à la première connexion ; nom, email et avatar suivent le
+   * fournisseur. Le tout premier compte reçoit les données d'avant l'authentification.
+   */
   async upsertUser(provider: AuthProvider, profile: ProviderProfile): Promise<User> {
     const now = new Date();
     const doc = await this.users
@@ -122,7 +127,13 @@ export class AuthService {
         { upsert: true, returnDocument: 'after' },
       )
       .lean();
-    return userFromDoc(doc!);
+    const user = userFromDoc(doc!);
+    // Créé par cet appel : sa date de création est celle posée par $setOnInsert
+    if (doc!.createdAt.getTime() === now.getTime()) {
+      // Nouveau compte : ne fait rien si un autre compte a déjà reçu les données
+      await this.migration.claimFor(user.id);
+    }
+    return user;
   }
 
   async createSession(userId: string): Promise<{ token: string; expiresAt: Date }> {

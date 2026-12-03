@@ -13,6 +13,7 @@ import {
 } from './auth.schema';
 import { AUTH_CONFIG, AuthService, OAUTH_HTTP } from './auth.service';
 import type { HttpFetch } from './providers';
+import { LegacyMigration } from './legacy-migration';
 import { ReviewTokens } from './review-tokens';
 import { SessionGuard } from './session.guard';
 
@@ -29,6 +30,7 @@ const httpFetch: HttpFetch = (url, init) => fetch(url, init);
   controllers: [AuthController],
   providers: [
     AuthService,
+    LegacyMigration,
     ReviewTokens,
     SessionGuard,
     // Toutes les routes exigent une session, sauf celles marquées @Public()

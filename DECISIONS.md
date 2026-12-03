@@ -217,3 +217,7 @@ Validés : bouton dans Plume qui lance Claude Code (abonnement, pas l'API au tok
 
 - **Changement de périmètre** : le brief excluait l'auth ; elle est ajoutée à la demande, avec connexion OAuth GitHub et Google, inscription libre, un compte par couple (fournisseur, identifiant chez le fournisseur), sans fusion par email.
 - **`ownerId` = identifiant d'utilisateur** (`us_…`, même format que les autres IDs). « me » reste accepté par les schémas le temps de la migration : les documents de « me » reviennent au premier compte créé.
+- **OAuth écrit à la main** (`fetch`, sans Passport) : deux fournisseurs seulement, flux code + `state` + PKCE (S256). Le `state` est stocké en base (usage unique, 10 min) et posé dans un cookie pour lier la connexion au navigateur.
+- **Session en base, cookie `httpOnly` `SameSite=Lax`** (`plume_session`, 30 jours, `Secure` si l'URL publique est en https). Seule l'empreinte SHA-256 du jeton est stockée ; un index TTL purge les sessions expirées.
+- **Le profil suit le fournisseur** : nom, email et avatar mis à jour à chaque connexion. GitHub : si l'email du profil est privé, adresse principale vérifiée. Google : email ignoré s'il n'est pas vérifié.
+- **Connexion de test** (`POST /api/auth/test-login`) : n'existe que si `PLUME_TEST_LOGIN=1`, pour les tests automatisés (un vrai fournisseur ne se pilote pas).

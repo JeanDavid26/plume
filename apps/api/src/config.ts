@@ -2,6 +2,27 @@ export interface AppConfig {
   port: number;
   mongoUri: string;
   review: ReviewConfig;
+  auth: AuthConfig;
+}
+
+/** Connexion OAuth. Un fournisseur sans identifiants n'est pas proposé. */
+export interface AuthConfig {
+  /** Adresse publique du front : les retours OAuth arrivent sur `<publicUrl>/api/auth/…`. */
+  publicUrl: string;
+  github: OAuthClientConfig | null;
+  google: OAuthClientConfig | null;
+  sessionTtlDays: number;
+  /** Connexion sans fournisseur, pour les tests uniquement (PLUME_TEST_LOGIN=1). */
+  testLogin: boolean;
+}
+
+export interface OAuthClientConfig {
+  clientId: string;
+  clientSecret: string;
+}
+
+function oauthClient(id: string | undefined, secret: string | undefined): OAuthClientConfig | null {
+  return id && secret ? { clientId: id, clientSecret: secret } : null;
 }
 
 /** Relecture par Claude Code (`claude -p`), avec le compte connecté sur la machine. */
@@ -25,6 +46,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       model: env.PLUME_REVIEW_MODEL ?? 'sonnet',
       timeoutMs: Number(env.PLUME_REVIEW_TIMEOUT_MS ?? 180_000),
       apiUrl: env.PLUME_API_URL,
+    },
+    auth: {
+      publicUrl: (env.PLUME_PUBLIC_URL ?? 'http://localhost:5173').replace(/\/+$/, ''),
+      github: oauthClient(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
+      google: oauthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
+      sessionTtlDays: Number(env.PLUME_SESSION_TTL_DAYS ?? 30),
+      testLogin: env.PLUME_TEST_LOGIN === '1',
     },
   };
 }

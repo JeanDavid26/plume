@@ -1,4 +1,4 @@
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
@@ -15,11 +15,17 @@ export interface TestApp {
 }
 
 /** Application complète sur un MongoDB en mémoire en replica set (transactions disponibles). */
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(
+  options: {
+    /** Remplacements de fournisseurs (configuration, client HTTP…). */
+    override?: (builder: TestingModuleBuilder) => TestingModuleBuilder;
+  } = {},
+): Promise<TestApp> {
   const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
-  const moduleRef = await Test.createTestingModule({
+  const builder = Test.createTestingModule({
     imports: [AppModule.forRoot(replSet.getUri('plume-test'))],
-  }).compile();
+  });
+  const moduleRef = await (options.override?.(builder) ?? builder).compile();
   const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>());
   await app.init();
   const connection = app.get<Connection>(getConnectionToken());

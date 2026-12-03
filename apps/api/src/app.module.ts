@@ -1,5 +1,6 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AuthModule } from './auth/auth.module';
 import { EssaysModule } from './essays/essays.module';
 import { HealthModule } from './health/health.module';
 import { HintsModule } from './hints/hints.module';
@@ -15,6 +16,7 @@ export class AppModule {
       imports: [
         MongooseModule.forRoot(mongoUri),
         HealthModule,
+        AuthModule,
         EssaysModule,
         NotesModule,
         MistakesModule,

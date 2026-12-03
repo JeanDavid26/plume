@@ -1,0 +1,36 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { loadConfig } from '../config';
+import { AuthController } from './auth.controller';
+import {
+  OAUTH_STATE_MODEL,
+  OAuthStateSchema,
+  SESSION_MODEL,
+  SessionSchema,
+  USER_MODEL,
+  UserSchema,
+} from './auth.schema';
+import { AUTH_CONFIG, AuthService, OAUTH_HTTP } from './auth.service';
+import type { HttpFetch } from './providers';
+import { SessionGuard } from './session.guard';
+
+const httpFetch: HttpFetch = (url, init) => fetch(url, init);
+
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: USER_MODEL, schema: UserSchema },
+      { name: SESSION_MODEL, schema: SessionSchema },
+      { name: OAUTH_STATE_MODEL, schema: OAuthStateSchema },
+    ]),
+  ],
+  controllers: [AuthController],
+  providers: [
+    AuthService,
+    SessionGuard,
+    { provide: AUTH_CONFIG, useFactory: () => loadConfig().auth },
+    { provide: OAUTH_HTTP, useValue: httpFetch },
+  ],
+  exports: [AuthService, SessionGuard],
+})
+export class AuthModule {}

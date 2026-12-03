@@ -2,8 +2,12 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
 import { loadConfig } from '../config';
+import { ApiTokensController } from './api-tokens.controller';
+import { ApiTokensService } from './api-tokens.service';
 import { AuthController } from './auth.controller';
 import {
+  API_TOKEN_MODEL,
+  ApiTokenSchema,
   OAUTH_STATE_MODEL,
   OAuthStateSchema,
   SESSION_MODEL,
@@ -25,11 +29,13 @@ const httpFetch: HttpFetch = (url, init) => fetch(url, init);
       { name: USER_MODEL, schema: UserSchema },
       { name: SESSION_MODEL, schema: SessionSchema },
       { name: OAUTH_STATE_MODEL, schema: OAuthStateSchema },
+      { name: API_TOKEN_MODEL, schema: ApiTokenSchema },
     ]),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, ApiTokensController],
   providers: [
     AuthService,
+    ApiTokensService,
     LegacyMigration,
     ReviewTokens,
     SessionGuard,
@@ -38,6 +44,6 @@ const httpFetch: HttpFetch = (url, init) => fetch(url, init);
     { provide: AUTH_CONFIG, useFactory: () => loadConfig().auth },
     { provide: OAUTH_HTTP, useValue: httpFetch },
   ],
-  exports: [AuthService, ReviewTokens],
+  exports: [AuthService, ApiTokensService, ReviewTokens],
 })
 export class AuthModule {}

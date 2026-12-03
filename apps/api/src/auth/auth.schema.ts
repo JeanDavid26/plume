@@ -76,3 +76,32 @@ export const OAuthStateSchema = new Schema<OAuthStateDoc>(
 );
 
 OAuthStateSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+export const API_TOKEN_MODEL = 'ApiToken';
+
+/** Jeton personnel : seule son empreinte est stockée, avec son début pour le reconnaître. */
+export interface ApiTokenDoc {
+  _id: string;
+  ownerId: string;
+  name: string;
+  hash: string;
+  hint: string;
+  createdAt: Date;
+  lastUsedAt: Date | null;
+}
+
+export const ApiTokenSchema = new Schema<ApiTokenDoc>(
+  {
+    _id: { type: String, required: true },
+    ownerId: { type: String, required: true },
+    name: { type: String, required: true },
+    hash: { type: String, required: true },
+    hint: { type: String, required: true },
+    createdAt: { type: Date, required: true },
+    lastUsedAt: { type: Date, default: null },
+  },
+  { collection: 'api_tokens', versionKey: false },
+);
+
+ApiTokenSchema.index({ hash: 1 }, { unique: true });
+ApiTokenSchema.index({ ownerId: 1, createdAt: 1 });

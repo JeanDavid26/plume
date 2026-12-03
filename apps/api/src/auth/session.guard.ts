@@ -9,7 +9,8 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import type { User } from '@plume/shared';
+import { isPersonalToken, type User } from '@plume/shared';
+import { ApiTokensService } from './api-tokens.service';
 import { AuthService } from './auth.service';
 import { ReviewTokens } from './review-tokens';
 import { readCookie } from './tokens';
@@ -25,7 +26,11 @@ export interface AuthedRequest extends Request {
 /** Route accessible sans être connecté. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
-/** Route ouverte au serveur MCP d'une relecture (jeton limité à l'essai relu). */
+/**
+ * Route ouverte aux jetons : jeton de relecture interne (limité à l'essai relu) et jeton
+ * personnel (tous les essais de son propriétaire). Ce sont les routes de la relecture : lire
+ * un essai, ses indices et le carnet, ajouter un indice.
+ */
 export const ReviewAccess = () => SetMetadata(REVIEW_ACCESS, true);
 
 /** Utilisateur connecté (posé par SessionGuard). */
@@ -47,14 +52,15 @@ function targetEssayId(request: Request): string | undefined {
 
 /**
  * Garde global. Exige une session (cookie `plume_session`), sauf sur les routes `@Public()`.
- * Les routes `@ReviewAccess()` acceptent aussi le jeton d'une relecture (`Authorization:
- * Bearer`), seulement pour l'essai relu.
+ * Les routes `@ReviewAccess()` acceptent aussi un jeton (`Authorization: Bearer`) : jeton
+ * personnel (`plume_…`), ou jeton d'une relecture, seulement pour l'essai relu.
  */
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(
     private readonly auth: AuthService,
     private readonly reviewTokens: ReviewTokens,
+    private readonly apiTokens: ApiTokensService,
     private readonly reflector: Reflector,
   ) {}
 
@@ -70,6 +76,17 @@ export class SessionGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthedRequest>();
 
     const bearer = /^Bearer (\S+)$/.exec(request.headers.authorization ?? '')?.[1];
+    if (bearer && isPersonalToken(bearer)) {
+      const ownerId = await this.apiTokens.resolve(bearer);
+      const user = ownerId ? await this.auth.userById(ownerId) : null;
+      if (!user) throw new UnauthorizedException('Jeton invalide ou révoqué');
+      if (!this.flag(REVIEW_ACCESS, context)) {
+        throw new ForbiddenException('Jeton personnel : route non autorisée');
+      }
+      request.user = user;
+      return true;
+    }
+
     if (bearer) {
       const grant = this.reviewTokens.resolve(bearer);
       if (!grant) throw new UnauthorizedException('Jeton de relecture invalide ou expiré');

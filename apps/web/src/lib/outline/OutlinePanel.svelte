@@ -131,23 +131,29 @@
 
 <svelte:window onkeydown={onWindowKeydown} />
 
-{#snippet noteTools(target: HighlightTarget)}
+{#snippet noteCount(target: HighlightTarget)}
   {@const count = noteCounts.get(target.id) ?? 0}
   {#if count > 0}
     <span
-      class="flex items-center gap-0.5 rounded border border-amber-500/40 px-1 text-[10px] text-warn"
+      class="flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 px-1 text-[10px] text-warn"
       title={`${count} note${count > 1 ? 's' : ''}`}
     >
       <StickyNote size={10} />{count}
     </span>
   {/if}
+{/snippet}
+
+{#snippet addNote(target: HighlightTarget, revealClass: string)}
   {#if onaddnote}
     <button
       type="button"
       aria-label="Ajouter une note"
       title="Ajouter une note"
       onclick={() => onaddnote(target)}
-      class="grid size-5 place-items-center rounded text-ink-faint opacity-0 group-hover/card:opacity-100 hover:text-ink focus:opacity-100"
+      class={[
+        'grid size-5 place-items-center rounded text-ink-faint hover:text-ink focus:opacity-100',
+        revealClass,
+      ]}
     >
       <MessageSquarePlus size={12} />
     </button>
@@ -223,7 +229,11 @@
             <span class="line-clamp-2">{section.title || UNTITLED}</span>
           </button>
           <span class="flex shrink-0 items-center gap-1">
-            {@render noteTools({ kind: 'section', id: section.id })}
+            {@render noteCount({ kind: 'section', id: section.id })}
+            {@render addNote(
+              { kind: 'section', id: section.id },
+              'opacity-0 group-hover/card:opacity-100',
+            )}
           </span>
           <button
             type="button"
@@ -251,7 +261,7 @@
                 onmouseenter={() => !dragging && onhover({ kind: 'paragraph', id: paragraph.id })}
                 onmouseleave={() => onhover(null)}
                 class={[
-                  'group/card relative rounded border-l-2 border-transparent hover:border-accent hover:bg-surface-hover',
+                  'group/card relative flex items-start rounded border-l-2 border-transparent hover:border-accent hover:bg-surface-hover',
                   dragging?.id === paragraph.id && 'opacity-40',
                   hintClass('paragraph', paragraph.id),
                 ]}
@@ -263,23 +273,30 @@
                   onkeydown={(e) => onCardKeydown(e, { kind: 'paragraph', id: paragraph.id })}
                   title="Aller au paragraphe (Alt+↑/↓ pour déplacer)"
                   class={[
-                    'w-full cursor-grab px-2 py-1.5 text-left text-xs leading-relaxed',
+                    'min-w-0 flex-1 cursor-grab px-2 py-1.5 text-left text-xs leading-relaxed',
                     paragraph.empty ? 'text-ink-faint italic' : 'text-ink-muted',
                   ]}
                 >
-                  <span class="line-clamp-3 pr-8">
+                  <span class="line-clamp-3">
                     {paragraph.empty ? 'Paragraphe vide' : paragraph.summary}
                   </span>
                 </button>
-                <span class="absolute top-1 right-1 flex items-center gap-1">
-                  {@render noteTools({ kind: 'paragraph', id: paragraph.id })}
+                <!-- Le compteur a sa propre place : le texte ne passe jamais dessous -->
+                <span class="mt-1.5 mr-1.5 flex shrink-0 empty:hidden">
+                  {@render noteCount({ kind: 'paragraph', id: paragraph.id })}
+                </span>
+                <!-- Actions au survol, sur fond opaque par-dessus le texte -->
+                <span
+                  class="pointer-events-none absolute top-1 right-1 flex items-center gap-1 rounded bg-surface-hover pl-1 opacity-0 group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 group-hover/card:pointer-events-auto group-hover/card:opacity-100"
+                >
+                  {@render addNote({ kind: 'paragraph', id: paragraph.id }, '')}
                   {#if onsaveforlater && !paragraph.empty}
                     <button
                       type="button"
                       aria-label="Mettre de côté"
                       title="Mettre de côté dans une note (Ctrl+Alt+Maj+L)"
                       onclick={() => onsaveforlater(paragraph.id)}
-                      class="grid size-5 place-items-center rounded text-ink-faint opacity-0 group-hover/card:opacity-100 hover:text-ink focus:opacity-100"
+                      class="grid size-5 place-items-center rounded text-ink-faint hover:text-ink"
                     >
                       <Archive size={12} />
                     </button>

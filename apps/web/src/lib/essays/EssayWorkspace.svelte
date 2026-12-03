@@ -759,7 +759,7 @@
       </aside>
     {/if}
     <!-- Même arbre dans les deux modes : l'éditeur n'est pas recréé en entrant en Produce -->
-    <main class={['min-h-0 flex-1', !produce && 'py-3 pr-3']}>
+    <main class={['relative min-h-0 flex-1', !produce && 'py-3 pr-3']}>
       <div
         class={['h-full overflow-y-auto', !produce && 'rounded-lg border border-line bg-surface']}
       >
@@ -778,6 +778,22 @@
           />
         </div>
       </div>
+      <!-- Dans la zone d'écriture : ne déborde jamais sur les panneaux -->
+      <footer
+        class={[
+          'pointer-events-none absolute right-6 bottom-5 flex items-center gap-3 text-xs',
+          produce ? 'text-ink-faint/60' : 'text-ink-faint',
+        ]}
+        aria-label="Compteur de mots"
+      >
+        {#if produce && (sync.status === 'offline' || sync.status === 'error')}
+          <!-- En Produce, seul un problème d'enregistrement est signalé -->
+          <span class={sync.status === 'error' ? 'text-danger' : 'text-warn'}>
+            {sync.status === 'error' ? 'Erreur d’enregistrement' : 'Hors ligne, gardé localement'}
+          </span>
+        {/if}
+        {formatWordCount(wordCount)}
+      </footer>
     </main>
     {#if !produce && side === 'notes'}
       <aside
@@ -857,20 +873,4 @@
       Échap ou Ctrl+Alt+P pour quitter
     </p>
   {/if}
-
-  <footer
-    class={[
-      'pointer-events-none fixed right-6 bottom-5 flex items-center gap-3 text-xs',
-      produce ? 'text-ink-faint/60' : 'text-ink-faint',
-    ]}
-    aria-label="Compteur de mots"
-  >
-    {#if produce && (sync.status === 'offline' || sync.status === 'error')}
-      <!-- En Produce, seul un problème d'enregistrement est signalé -->
-      <span class={sync.status === 'error' ? 'text-danger' : 'text-warn'}>
-        {sync.status === 'error' ? 'Erreur d’enregistrement' : 'Hors ligne, gardé localement'}
-      </span>
-    {/if}
-    {formatWordCount(wordCount)}
-  </footer>
 </div>

@@ -7,12 +7,12 @@ const now = '2026-12-02T10:00:00.000Z';
 
 describe('schémas', () => {
   it('valide un essai créé par la fabrique', () => {
-    const essay = createEssay({ id: 'es_test0000', now, newId: sequentialIds() });
+    const essay = createEssay({ id: 'es_test0000', ownerId: 'me', now, newId: sequentialIds() });
     expect(Essay.parse(essay)).toEqual(essay);
   });
 
   it('refuse un essai sans section ou avec un ID mal préfixé', () => {
-    const essay = createEssay({ id: 'es_test0000', now, newId: sequentialIds() });
+    const essay = createEssay({ id: 'es_test0000', ownerId: 'me', now, newId: sequentialIds() });
     expect(Essay.safeParse({ ...essay, sections: [] }).success).toBe(false);
     expect(Essay.safeParse({ ...essay, id: 'pg_test0000' }).success).toBe(false);
     expect(Essay.safeParse({ ...essay, ownerId: 'quelqu-un' }).success).toBe(false);
@@ -22,7 +22,7 @@ describe('schémas', () => {
     const sentence = createSentence('st_test0001', [{ text: 'Ok.', marks: [] }], now);
     const bad = structuredClone(sentence);
     bad.variants[0]!.runs = [{ text: '', marks: [] }];
-    const essay = createEssay({ id: 'es_test0000', now, newId: sequentialIds() });
+    const essay = createEssay({ id: 'es_test0000', ownerId: 'me', now, newId: sequentialIds() });
     essay.sections[0]!.paragraphs[0]!.sentences = [bad];
     expect(Essay.safeParse(essay).success).toBe(false);
     expect(

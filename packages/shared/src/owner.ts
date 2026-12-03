@@ -1,6 +1,10 @@
 /**
- * Propriétaire unique des documents tant qu'il n'y a pas d'authentification.
- * Stocké sur chaque document pour permettre d'ajouter l'auth sans migration.
+ * Propriétaire des documents : l'identifiant de l'utilisateur connecté.
+ *
+ * Avant l'authentification, tout appartenait à « me ». Cette valeur reste acceptée le temps
+ * de la migration : les documents de « me » reviennent au premier compte créé.
  */
-export const OWNER_ID = 'me' as const;
-export type OwnerId = typeof OWNER_ID;
+export const LEGACY_OWNER_ID = 'me' as const;
+
+/** Identifiant d'utilisateur (`us_…`), ou « me » pour les documents pas encore migrés. */
+export type OwnerId = string;

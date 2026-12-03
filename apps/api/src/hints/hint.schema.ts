@@ -1,11 +1,11 @@
 import { Schema } from 'mongoose';
-import type { HintLevel, HintStatus, MistakeCategory } from '@plume/shared';
+import type { HintLevel, HintStatus, MistakeCategory, OwnerId } from '@plume/shared';
 
 export const HINT_MODEL = 'Hint';
 
 export interface HintDoc {
   _id: string;
-  ownerId: 'me';
+  ownerId: OwnerId;
   essayId: string;
   sentenceId: string;
   category: MistakeCategory;

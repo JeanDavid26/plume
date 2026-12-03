@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { getConnectionToken } from '@nestjs/mongoose';
-import { OWNER_ID } from '@plume/shared';
+import { LEGACY_OWNER_ID } from '@plume/shared';
 import { HealthController } from './health.controller';
 
 async function controllerWithReadyState(readyState: number) {
@@ -23,6 +23,6 @@ describe('HealthController', () => {
   });
 
   it('résout le package partagé', () => {
-    expect(OWNER_ID).toBe('me');
+    expect(LEGACY_OWNER_ID).toBe('me');
   });
 });

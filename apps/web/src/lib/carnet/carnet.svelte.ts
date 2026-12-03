@@ -1,4 +1,4 @@
-import { newId, OWNER_ID, type Mistake, type UpsertMistakeRequest } from '@plume/shared';
+import { newId, LEGACY_OWNER_ID, type Mistake, type UpsertMistakeRequest } from '@plume/shared';
 import type { Api } from '../api/client.js';
 import { describeError } from '../essays/essay-list.svelte.js';
 
@@ -38,7 +38,7 @@ export class Carnet {
     const now = new Date().toISOString();
     const mistake: Mistake = {
       id: newId('mistake'),
-      ownerId: OWNER_ID,
+      ownerId: LEGACY_OWNER_ID,
       ...input,
       status: 'active',
       createdAt: now,

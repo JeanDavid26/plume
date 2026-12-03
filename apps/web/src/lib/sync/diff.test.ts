@@ -74,6 +74,7 @@ describe('diffContent', () => {
     let n = 0;
     const essay: Essay = createEssay({
       id: 'es_abcdefgh0001',
+      ownerId: 'me',
       now,
       newId: (k) => `${k === 'section' ? 'sc' : 'pg'}_seed${String(++n).padStart(6, '0')}`,
     });

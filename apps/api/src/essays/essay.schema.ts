@@ -1,11 +1,11 @@
 import { Schema } from 'mongoose';
-import type { EssayStage, Section } from '@plume/shared';
+import type { EssayStage, OwnerId, Section } from '@plume/shared';
 
 export const ESSAY_MODEL = 'Essay';
 
 export interface EssayDoc {
   _id: string;
-  ownerId: 'me';
+  ownerId: OwnerId;
   title: string;
   /** Absent sur les essais enregistrés avant l'ajout des étapes (lu comme « cadrage »). */
   stage?: EssayStage;

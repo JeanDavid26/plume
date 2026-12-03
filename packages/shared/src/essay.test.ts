@@ -17,7 +17,7 @@ const now = '2026-12-02T10:00:00.000Z';
 
 describe('essay', () => {
   const essay = applyOps(
-    createEssay({ id: 'es_test0000', title: 'Essai', now, newId: sequentialIds() }),
+    createEssay({ id: 'es_test0000', ownerId: 'me', title: 'Essai', now, newId: sequentialIds() }),
     [
       {
         type: 'setParagraph',
@@ -29,7 +29,7 @@ describe('essay', () => {
   );
 
   it('crée un essai avec une section sans titre et un paragraphe vide', () => {
-    const fresh = createEssay({ id: 'es_test0000', now, newId: sequentialIds() });
+    const fresh = createEssay({ id: 'es_test0000', ownerId: 'me', now, newId: sequentialIds() });
     expect(fresh.ownerId).toBe('me');
     expect(fresh.title).toBe('');
     expect(fresh.sections).toEqual([
@@ -81,7 +81,13 @@ describe('essay', () => {
 describe('duplicateEssay', () => {
   it('copie le contenu en régénérant tous les IDs', () => {
     const source = applyOps(
-      createEssay({ id: 'es_test0000', title: 'Essai', now, newId: sequentialIds() }),
+      createEssay({
+        id: 'es_test0000',
+        ownerId: 'me',
+        title: 'Essai',
+        now,
+        newId: sequentialIds(),
+      }),
       [
         {
           type: 'setParagraph',
@@ -139,7 +145,7 @@ describe('duplicateEssay', () => {
 
 describe('isOrphanTarget', () => {
   it('vérifie l’existence de la cible selon son type', () => {
-    const essay = createEssay({ id: 'es_test0000', now, newId: sequentialIds() });
+    const essay = createEssay({ id: 'es_test0000', ownerId: 'me', now, newId: sequentialIds() });
     const ids = collectIds(essay);
     expect(isOrphanTarget({ kind: 'essay', id: 'es_test0000' }, essay.id, ids)).toBe(false);
     expect(isOrphanTarget({ kind: 'section', id: 'sc_test0001' }, essay.id, ids)).toBe(false);

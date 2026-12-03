@@ -10,7 +10,13 @@ const t1 = '2026-12-02T10:05:00.000Z';
 
 /** Essai de départ : section sc_test0001 avec le paragraphe pg_test0002 contenant deux phrases. */
 function baseEssay(): Essay {
-  const essay = createEssay({ id: 'es_test0000', title: 'Titre', now: t0, newId: sequentialIds() });
+  const essay = createEssay({
+    id: 'es_test0000',
+    ownerId: 'me',
+    title: 'Titre',
+    now: t0,
+    newId: sequentialIds(),
+  });
   return applyOps(
     essay,
     [

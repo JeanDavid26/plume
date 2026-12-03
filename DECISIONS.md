@@ -212,3 +212,8 @@ Validés : bouton dans Plume qui lance Claude Code (abonnement, pas l'API au tok
 - **Police Inter embarquée** (`@fontsource/inter`, sous-ensemble latin, normal, gras, italique) : les polices standard du PDF ne couvrent pas toute la typographie française (espace fine insécable, `œ`…). Un caractère hors de ce sous-ensemble (emoji, flèches) ne s'affiche pas.
 - **Mise en page** : A4, marges de 2,5 cm, titre en 22 pt, titres de section en 15 pt, texte en 11,5 pt, numéro de page « n / total » en bas.
 - **Plutôt que l'impression du navigateur** : un vrai téléchargement, sans boîte de dialogue ni en-têtes ajoutés par le navigateur, et le même chemin que l'export Word.
+
+## Authentification
+
+- **Changement de périmètre** : le brief excluait l'auth ; elle est ajoutée à la demande, avec connexion OAuth GitHub et Google, inscription libre, un compte par couple (fournisseur, identifiant chez le fournisseur), sans fusion par email.
+- **`ownerId` = identifiant d'utilisateur** (`us_…`, même format que les autres IDs). « me » reste accepté par les schémas le temps de la migration : les documents de « me » reviennent au premier compte créé.

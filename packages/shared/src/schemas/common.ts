@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ID_PREFIXES, type IdKind } from '../ids.js';
+import { LEGACY_OWNER_ID } from '../owner.js';
 
-export const OwnerIdSchema = z.literal('me');
 export const IsoDate = z.iso.datetime();
 
 export function idSchema(kind: IdKind) {
@@ -18,3 +18,7 @@ export const VariantId = idSchema('variant');
 export const NoteId = idSchema('note');
 export const MistakeId = idSchema('mistake');
 export const HintId = idSchema('hint');
+export const UserId = idSchema('user');
+
+/** Propriétaire d'un document : un utilisateur, ou « me » tant que la migration n'a pas eu lieu. */
+export const OwnerIdSchema = z.union([UserId, z.literal(LEGACY_OWNER_ID)]);

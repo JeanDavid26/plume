@@ -1,11 +1,11 @@
 import { Schema } from 'mongoose';
-import type { NoteOrigin, NoteTarget } from '@plume/shared';
+import type { NoteOrigin, NoteTarget, OwnerId } from '@plume/shared';
 
 export const NOTE_MODEL = 'Note';
 
 export interface NoteDoc {
   _id: string;
-  ownerId: 'me';
+  ownerId: OwnerId;
   essayId: string;
   target: NoteTarget;
   body: string;

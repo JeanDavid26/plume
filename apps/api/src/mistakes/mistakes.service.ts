@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
-import { Mistake, OWNER_ID, STARTER_MISTAKES, type UpsertMistakeRequest } from '@plume/shared';
+import {
+  Mistake,
+  LEGACY_OWNER_ID,
+  STARTER_MISTAKES,
+  type UpsertMistakeRequest,
+} from '@plume/shared';
 import { fromIso, toIso } from '../common/dates';
 import { MISTAKE_MODEL, type MistakeDoc } from './mistake.schema';
 
@@ -29,7 +34,10 @@ export class MistakesService {
   constructor(@InjectModel(MISTAKE_MODEL) private readonly model: Model<MistakeDoc>) {}
 
   async list(): Promise<Mistake[]> {
-    const docs = await this.model.find({ ownerId: OWNER_ID }).sort({ createdAt: 1, _id: 1 }).lean();
+    const docs = await this.model
+      .find({ ownerId: LEGACY_OWNER_ID })
+      .sort({ createdAt: 1, _id: 1 })
+      .lean();
     return docs.map(mistakeFromDoc);
   }
 
@@ -39,7 +47,7 @@ export class MistakesService {
     const now = new Date().toISOString();
     const mistake: Mistake = {
       id,
-      ownerId: OWNER_ID,
+      ownerId: LEGACY_OWNER_ID,
       ...input,
       createdAt: existing ? toIso(existing.createdAt) : now,
       updatedAt: now,
@@ -66,7 +74,9 @@ export class MistakesService {
         return {
           updateOne: {
             filter: { _id: id },
-            update: { $setOnInsert: { ...input, ownerId: OWNER_ID, createdAt: at, updatedAt: at } },
+            update: {
+              $setOnInsert: { ...input, ownerId: LEGACY_OWNER_ID, createdAt: at, updatedAt: at },
+            },
             upsert: true,
           },
         };

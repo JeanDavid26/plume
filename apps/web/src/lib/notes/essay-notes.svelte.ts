@@ -1,4 +1,4 @@
-import { newId, OWNER_ID, type Note, type NoteOrigin, type NoteTarget } from '@plume/shared';
+import { newId, LEGACY_OWNER_ID, type Note, type NoteOrigin, type NoteTarget } from '@plume/shared';
 import { ApiError, type Api } from '../api/client.js';
 import { sendChange, type NoteChange, type NoteOutbox } from './outbox.js';
 
@@ -53,7 +53,7 @@ export class EssayNotes {
         const known = byId.get(change.noteId);
         byId.set(change.noteId, {
           id: change.noteId,
-          ownerId: OWNER_ID,
+          ownerId: LEGACY_OWNER_ID,
           ...change.note,
           createdAt: known?.createdAt ?? change.queuedAt,
           updatedAt: change.queuedAt,
@@ -70,7 +70,7 @@ export class EssayNotes {
     const now = nowIso();
     const note: Note = {
       id: newId('note'),
-      ownerId: OWNER_ID,
+      ownerId: LEGACY_OWNER_ID,
       essayId: this.essayId,
       target,
       body,

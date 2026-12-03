@@ -6,7 +6,7 @@ import {
   isOrphanTarget,
   newId,
   Note,
-  OWNER_ID,
+  LEGACY_OWNER_ID,
   type Essay,
   type EssayIds,
   type ListNotesQuery,
@@ -59,7 +59,7 @@ export class NotesService {
     const now = new Date().toISOString();
     const note: Note = {
       id,
-      ownerId: OWNER_ID,
+      ownerId: LEGACY_OWNER_ID,
       ...input,
       createdAt: existing ? toIso(existing.createdAt) : now,
       updatedAt: now,

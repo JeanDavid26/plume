@@ -16,7 +16,7 @@ import {
   exportableFromEssay,
   exportFileName,
   newId,
-  OWNER_ID,
+  LEGACY_OWNER_ID,
   type EssayOp,
   type EssaySummary,
   type Note,
@@ -52,7 +52,10 @@ export class EssaysService {
 
   async list(): Promise<EssaySummary[]> {
     const docs = await this.essayModel
-      .find({ ownerId: OWNER_ID }, { title: 1, stage: 1, wordCount: 1, createdAt: 1, updatedAt: 1 })
+      .find(
+        { ownerId: LEGACY_OWNER_ID },
+        { title: 1, stage: 1, wordCount: 1, createdAt: 1, updatedAt: 1 },
+      )
       .sort({ updatedAt: -1 })
       .lean();
     return docs.map((d) => ({
@@ -80,6 +83,8 @@ export class EssaysService {
     }
     const essay = createEssay({
       id: input.id ?? newId('essay'),
+      // Remplacé par l'utilisateur connecté quand l'authentification sera branchée
+      ownerId: LEGACY_OWNER_ID,
       title: input.title ?? '',
       now: new Date().toISOString(),
       newId,

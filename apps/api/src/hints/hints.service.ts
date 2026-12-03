@@ -6,7 +6,7 @@ import {
   collectIds,
   Hint,
   newId,
-  OWNER_ID,
+  LEGACY_OWNER_ID,
   sentenceText,
   type CreateHintRequest,
   type Essay,
@@ -64,7 +64,7 @@ export class HintsService {
     const now = new Date();
     const doc: HintDoc = {
       _id: newId('hint'),
-      ownerId: OWNER_ID,
+      ownerId: LEGACY_OWNER_ID,
       ...input,
       quote: input.quote.trim(),
       question: input.question.trim(),

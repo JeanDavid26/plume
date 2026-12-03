@@ -1,11 +1,11 @@
 import { Schema } from 'mongoose';
-import type { MistakeCategory, MistakeStatus } from '@plume/shared';
+import type { MistakeCategory, MistakeStatus, OwnerId } from '@plume/shared';
 
 export const MISTAKE_MODEL = 'Mistake';
 
 export interface MistakeDoc {
   _id: string;
-  ownerId: 'me';
+  ownerId: OwnerId;
   category: MistakeCategory;
   example: string;
   correction: string;

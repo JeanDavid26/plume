@@ -57,7 +57,7 @@
   import {
     isOrphanTarget,
     newId as makeId,
-    OWNER_ID,
+    LEGACY_OWNER_ID,
     essayToMarkdown,
     exportFileName,
     runsToMarkdown,
@@ -306,7 +306,7 @@
     const now = new Date().toISOString();
     const note: Note = {
       id: makeId('note'),
-      ownerId: OWNER_ID,
+      ownerId: LEGACY_OWNER_ID,
       essayId,
       target: { kind: 'essay', id: essayId },
       body,

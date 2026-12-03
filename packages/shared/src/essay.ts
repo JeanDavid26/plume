@@ -1,18 +1,20 @@
 import { firstVariantId, type IdGenerator } from './ids.js';
-import { OWNER_ID } from './owner.js';
+import type { OwnerId } from './owner.js';
 import { countWords, runsToText } from './runs.js';
 import type { Essay, EssaySummary, Paragraph, Run, Sentence, Variant } from './schemas/essay.js';
 
 /** Nouvel essai : une section sans titre contenant un paragraphe vide. */
 export function createEssay(params: {
   id: string;
+  /** Utilisateur propriétaire. */
+  ownerId: OwnerId;
   title?: string;
   now: string;
   newId: IdGenerator;
 }): Essay {
   return {
     id: params.id,
-    ownerId: OWNER_ID,
+    ownerId: params.ownerId,
     title: params.title ?? '',
     stage: 'cadrage',
     sections: [

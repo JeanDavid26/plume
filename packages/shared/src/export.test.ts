@@ -104,7 +104,13 @@ describe('exportableFromEssay', () => {
   it('ne garde que la variante active de chaque phrase', () => {
     const now = '2026-12-02T10:00:00.000Z';
     const essay = applyOps(
-      createEssay({ id: 'es_test0000', title: 'Titre', now, newId: sequentialIds() }),
+      createEssay({
+        id: 'es_test0000',
+        ownerId: 'me',
+        title: 'Titre',
+        now,
+        newId: sequentialIds(),
+      }),
       [
         {
           type: 'setParagraph',

@@ -29,7 +29,9 @@ function fromDraft(draft: DraftRecord, title: string, offline: boolean, stage: E
  * - un brouillon avec des modifications non envoyées l'emporte (last write wins) ;
  * - si l'API est injoignable, le brouillon permet de continuer à écrire hors ligne.
  */
-export const load: PageLoad = async ({ fetch, params }) => {
+export const load: PageLoad = async ({ fetch, params, parent }) => {
+  // Session d'abord : les brouillons sont rangés par compte
+  await parent();
   const store = draftStore();
   const draft = await store.get(params.id).catch(() => undefined);
 

@@ -203,7 +203,7 @@ export class EssaySync {
 
   private handleFailure(error: unknown): void {
     const offline = error instanceof ApiError && error.isNetworkError;
-    const retryable = offline || !(error instanceof ApiError) || error.status >= 500;
+    const retryable = !(error instanceof ApiError) || error.isRetryable;
     this.status = offline ? 'offline' : 'error';
     this.errorMessage = error instanceof Error ? error.message : String(error);
     if (!retryable || this.disposed) return;

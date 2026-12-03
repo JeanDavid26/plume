@@ -1,6 +1,7 @@
 import { createStore, del, entries, get, set, type UseStore } from 'idb-keyval';
 import type { UpsertNoteRequest } from '@plume/shared';
 import { ApiError, type Api } from '../api/client.js';
+import { currentUserId } from '../auth/user-id.js';
 
 /** Modification de note pas encore confirmée par le serveur (la dernière l'emporte). */
 export type NoteChange =
@@ -53,10 +54,19 @@ export class MemoryNoteOutbox implements NoteOutbox {
   }
 }
 
-let shared: NoteOutbox | undefined;
-export function noteOutbox(): NoteOutbox {
-  shared ??= new IdbNoteOutbox();
-  return shared;
+let shared: { userId: string; outbox: NoteOutbox } | undefined;
+
+/** File des notes de l'utilisateur connecté (une base par compte, comme les brouillons). */
+export function noteOutbox(userId = currentUserId()): NoteOutbox {
+  if (shared?.userId !== userId) {
+    shared = { userId, outbox: new IdbNoteOutbox(`plume-notes-${userId}`) };
+  }
+  return shared.outbox;
+}
+
+/** File d'avant l'authentification (reprise par le premier compte connecté). */
+export function legacyNoteOutbox(): NoteOutbox {
+  return new IdbNoteOutbox('plume-notes');
 }
 
 type NotesApi = Pick<Api, 'upsertNote' | 'deleteNote'>;
@@ -84,7 +94,8 @@ export async function replayNoteOutbox(outbox: NoteOutbox, api: NotesApi): Promi
       await sendChange(outbox, api, change);
       sent++;
     } catch (error) {
-      if (error instanceof ApiError && error.isNetworkError) break;
+      // Hors ligne ou session expirée : on garde tout pour plus tard
+      if (error instanceof ApiError && error.isRetryable) break;
       // Refus définitif (essai supprimé, note invalide) : la modification est abandonnée
       if (error instanceof ApiError && error.status < 500) await outbox.delete(change.noteId);
     }

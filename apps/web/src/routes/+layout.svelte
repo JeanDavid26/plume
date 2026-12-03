@@ -1,33 +1,53 @@
 <script lang="ts">
   import '../app.css';
-  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import favicon from '#lib/assets/favicon.svg';
-  import { createApi } from '#lib/api/client.js';
-  import { noteOutbox, replayNoteOutbox } from '#lib/notes/outbox.js';
-  import { draftStore } from '#lib/sync/drafts.js';
+  import { createApi, onUnauthorized } from '#lib/api/client.js';
+  import { adoptLegacyLocalData } from '#lib/auth/legacy-local.js';
+  import { forgetSession, loginUrl } from '#lib/auth/session.svelte.js';
+  import { legacyNoteOutbox, noteOutbox, replayNoteOutbox } from '#lib/notes/outbox.js';
+  import { draftStore, legacyDraftStore } from '#lib/sync/drafts.js';
   import { replayDrafts } from '#lib/sync/replay.js';
   import type { LayoutProps } from './$types';
 
-  let { children }: LayoutProps = $props();
+  let { children, data }: LayoutProps = $props();
 
-  // Brouillons et notes restés en attente (API coupée, onglet fermé…) : renvoyés au
-  // démarrage et au retour en ligne. Les essais ouverts gèrent leur propre sauvegarde ;
+  // Session expirée pendant l'utilisation : retour à la connexion, puis à la page en cours.
+  // Brouillons et notes en attente restent dans IndexedDB et repartent après connexion.
+  onUnauthorized(() => {
+    if (page.route.id === '/login') return;
+    forgetSession();
+    // Chemin calculé (page en cours en retour) : resolve() ne s'applique pas
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
+    void goto(loginUrl(page.url.pathname + page.url.search));
+  });
+
+  // Brouillons et notes restés en attente (API coupée, onglet fermé…) : renvoyés à la
+  // connexion et au retour en ligne. Les essais ouverts gèrent leur propre sauvegarde ;
   // les notes, idempotentes, peuvent être renvoyées par les deux sans risque. Les
   // brouillons d'abord : une note peut viser une phrase qu'ils créent.
-  const replay = () => {
+  const replay = async () => {
+    if (!data.user) return;
     const api = createApi();
-    void replayDrafts(draftStore(), api)
-      .catch(() => undefined)
-      .then(() => replayNoteOutbox(noteOutbox(), api))
-      .catch(() => undefined);
+    await adoptLegacyLocalData(
+      { drafts: legacyDraftStore(), notes: legacyNoteOutbox() },
+      { drafts: draftStore(), notes: noteOutbox() },
+    ).catch(() => undefined);
+    await replayDrafts(draftStore(), api).catch(() => undefined);
+    await replayNoteOutbox(noteOutbox(), api).catch(() => undefined);
   };
-  onMount(replay);
+
+  // Une fois par compte connecté (et à nouveau après un changement de compte)
+  $effect(() => {
+    if (data.user?.id) void replay();
+  });
 </script>
 
 <svelte:head>
   <link rel="icon" href={favicon} />
   <title>Plume</title>
 </svelte:head>
-<svelte:window ononline={replay} />
+<svelte:window ononline={() => void replay()} />
 
 {@render children()}

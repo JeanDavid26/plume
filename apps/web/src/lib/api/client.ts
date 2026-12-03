@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  AuthProvider,
+  CurrentUser,
   Essay,
   EssaySummary,
   Hint,
@@ -32,7 +34,30 @@ export class ApiError extends Error {
   get isNetworkError(): boolean {
     return this.status === 0;
   }
+
+  /** Session absente ou expirée : à réessayer une fois reconnecté, jamais à abandonner. */
+  get isUnauthorized(): boolean {
+    return this.status === 401;
+  }
+
+  /** Vrai si la requête peut réussir plus tard telle quelle (réseau, serveur, session). */
+  get isRetryable(): boolean {
+    return this.isNetworkError || this.isUnauthorized || this.status >= 500;
+  }
 }
+
+let unauthorizedHandler: (() => void) | undefined;
+
+/** Appelé quand l'API répond 401 (session expirée) : la mise en page renvoie vers la connexion. */
+export function onUnauthorized(handler: (() => void) | undefined): void {
+  unauthorizedHandler = handler;
+}
+
+export const ProvidersResponse = z.object({
+  providers: z.array(z.object({ id: AuthProvider, label: z.string() })),
+  testLogin: z.boolean(),
+});
+export type ProvidersResponse = z.infer<typeof ProvidersResponse>;
 
 async function request<S extends z.ZodType>(
   fetchFn: Fetch,
@@ -59,6 +84,7 @@ async function request<S extends z.ZodType>(
       json && typeof json === 'object' && 'message' in json && typeof json.message === 'string'
         ? json.message
         : `Erreur ${res.status}`;
+    if (res.status === 401 && !path.startsWith('/auth/')) unauthorizedHandler?.();
     throw new ApiError(res.status, message, json);
   }
   return schema.parse(json);
@@ -74,6 +100,11 @@ export type ApplyOpsResult = z.infer<typeof ApplyOpsResult>;
 /** Client typé de l'API ; les réponses sont validées par les schémas partagés. */
 export function createApi(fetchFn: Fetch = fetch) {
   return {
+    getMe: () => request(fetchFn, 'GET', '/auth/me', CurrentUser),
+    getProviders: () => request(fetchFn, 'GET', '/auth/providers', ProvidersResponse),
+    logout: () => request(fetchFn, 'POST', '/auth/logout', NoContent),
+    testLogin: (name: string) =>
+      request(fetchFn, 'POST', '/auth/test-login', CurrentUser, { name }),
     listEssays: () => request(fetchFn, 'GET', '/essays', EssaySummary.array()),
     getEssay: (id: string) => request(fetchFn, 'GET', `/essays/${id}`, Essay),
     createEssay: (body: CreateEssayRequest = {}) =>
@@ -118,7 +149,10 @@ export async function fetchExport(
   } catch (cause) {
     throw new ApiError(0, 'API injoignable', cause);
   }
-  if (!res.ok) throw new ApiError(res.status, `Export impossible (erreur ${res.status})`);
+  if (!res.ok) {
+    if (res.status === 401) unauthorizedHandler?.();
+    throw new ApiError(res.status, `Export impossible (erreur ${res.status})`);
+  }
   const disposition = res.headers.get('content-disposition') ?? '';
   const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `essai.${format}`;
   return { blob: await res.blob(), fileName };

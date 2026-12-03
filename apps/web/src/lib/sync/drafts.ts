@@ -2,6 +2,7 @@ import { createStore, del, entries, get, set, type UseStore } from 'idb-keyval';
 import type { EssayOp, Sentence } from '@plume/shared';
 import type { EssayContent } from '../editor/convert.js';
 import { diffContent } from './diff.js';
+import { currentUserId } from '../auth/user-id.js';
 
 /** Variantes connues de chaque phrase (ID de phrase → variante active et historique). */
 export type VariantSets = Record<string, Pick<Sentence, 'activeVariantId' | 'variants'>>;
@@ -89,10 +90,18 @@ export class MemoryDraftStore implements DraftStore {
   }
 }
 
-let shared: DraftStore | undefined;
+let shared: { userId: string; store: DraftStore } | undefined;
 
-/** Magasin de brouillons de l'application (IndexedDB). */
-export function draftStore(): DraftStore {
-  shared ??= new IdbDraftStore();
-  return shared;
+/**
+ * Magasin de brouillons de l'utilisateur connecté (IndexedDB, une base par compte) : deux
+ * comptes sur le même navigateur ne voient pas les brouillons l'un de l'autre.
+ */
+export function draftStore(userId = currentUserId()): DraftStore {
+  if (shared?.userId !== userId) shared = { userId, store: new IdbDraftStore(`plume-${userId}`) };
+  return shared.store;
+}
+
+/** Base des brouillons d'avant l'authentification (reprise par le premier compte connecté). */
+export function legacyDraftStore(): DraftStore {
+  return new IdbDraftStore('plume');
 }

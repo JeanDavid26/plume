@@ -5,6 +5,7 @@
   import type { Snippet } from 'svelte';
   import Logo from './Logo.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
+  import UserMenu from './UserMenu.svelte';
 
   let {
     breadcrumb,
@@ -62,5 +63,6 @@
       {/each}
     {/if}
     <ThemeToggle />
+    <UserMenu />
   </div>
 </header>

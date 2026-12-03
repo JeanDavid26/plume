@@ -33,7 +33,8 @@ export async function replayDrafts(
     } catch (error) {
       // Essai supprimé entre-temps : le brouillon n'a plus de sens
       if (error instanceof ApiError && error.status === 404) await store.delete(draft.essayId);
-      else if (error instanceof ApiError && error.isNetworkError) break;
+      // Hors ligne ou session expirée : le brouillon attend
+      else if (error instanceof ApiError && (error.isNetworkError || error.isUnauthorized)) break;
     }
   }
   return synced;

@@ -107,7 +107,7 @@
           <button
             type="button"
             onclick={() => ongoto(hint.sentenceId)}
-            class="rounded bg-amber-400/15 px-1.5 py-0.5 text-[11px] text-amber-300 hover:bg-amber-400/25"
+            class="rounded bg-amber-400/15 px-1.5 py-0.5 text-[11px] text-warn hover:bg-amber-400/25"
             title="Aller à la phrase"
           >
             {category.label}
@@ -117,7 +117,7 @@
         <p class="mt-2 text-[13px] leading-relaxed text-ink">{hint.question}</p>
         {#if hint.level >= 2}
           <p class="mt-2 text-[13px] text-ink-muted">
-            Passage : <span class="text-amber-300">« {hint.quote} »</span>
+            Passage : <span class="text-warn">« {hint.quote} »</span>
           </p>
         {/if}
         {#if hint.level >= 3}

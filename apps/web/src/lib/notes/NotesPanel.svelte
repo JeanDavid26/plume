@@ -95,7 +95,7 @@
     <div class="flex items-center gap-2">
       {#if status === 'offline' || pendingCount > 0}
         <span
-          class="flex items-center gap-1 text-[11px] text-amber-400"
+          class="flex items-center gap-1 text-[11px] text-warn"
           title="Modifications gardées localement, envoyées au retour de l’API"
         >
           <CloudOff size={12} />

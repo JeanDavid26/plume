@@ -20,7 +20,7 @@
   title={status === 'error' || status === 'offline' ? (errorMessage ?? undefined) : undefined}
   class={[
     'flex items-center gap-1.5 text-xs',
-    status === 'error' ? 'text-danger' : status === 'offline' ? 'text-amber-400' : 'text-ink-faint',
+    status === 'error' ? 'text-danger' : status === 'offline' ? 'text-warn' : 'text-ink-faint',
   ]}
 >
   {#if status === 'saved'}

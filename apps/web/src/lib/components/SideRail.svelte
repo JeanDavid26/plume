@@ -56,7 +56,7 @@
         <span
           class={[
             'absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] leading-none',
-            button.id === 'hints' ? 'bg-amber-400 text-chrome' : 'bg-accent text-white',
+            button.id === 'hints' ? 'bg-amber-400 text-amber-950' : 'bg-accent text-white',
           ]}
         >
           {button.count}

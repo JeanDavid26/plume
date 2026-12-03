@@ -4,6 +4,7 @@
   import { Compass, NotebookPen } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
   import Logo from './Logo.svelte';
+  import ThemeToggle from './ThemeToggle.svelte';
 
   let {
     breadcrumb,
@@ -60,5 +61,6 @@
         </a>
       {/each}
     {/if}
+    <ThemeToggle />
   </div>
 </header>

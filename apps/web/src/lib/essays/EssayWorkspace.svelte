@@ -867,7 +867,7 @@
   >
     {#if produce && (sync.status === 'offline' || sync.status === 'error')}
       <!-- En Produce, seul un problème d'enregistrement est signalé -->
-      <span class={sync.status === 'error' ? 'text-danger' : 'text-amber-400'}>
+      <span class={sync.status === 'error' ? 'text-danger' : 'text-warn'}>
         {sync.status === 'error' ? 'Erreur d’enregistrement' : 'Hors ligne, gardé localement'}
       </span>
     {/if}

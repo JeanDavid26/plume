@@ -26,10 +26,54 @@
   --color-danger: #e5484d;
   --color-danger-soft: #45222a;
   --color-reorder: #8b5cf6;
+  /* Notes et indices (ambre) : plus foncé en thème clair pour rester lisible */
+  --color-warn: #fbbf24;
 }
 
+/*
+ * Thème clair : data-theme="light" sur <html>, ou réglage du système quand aucun choix
+ * n'est fait (data-theme absent). Mêmes jetons, seules les valeurs changent.
+ */
 html {
   color-scheme: dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-chrome: #f1f1f3;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f7f7f9;
+  --color-surface-hover: #ebebef;
+  --color-line: #dcdce1;
+  --color-ink: #1b1c20;
+  --color-ink-muted: #585962;
+  --color-ink-faint: #8a8b93;
+  --color-accent: #1d8656;
+  --color-accent-hover: #177048;
+  --color-accent-soft: #d9f0e3;
+  --color-danger: #cf3439;
+  --color-danger-soft: #fbe3e4;
+  --color-reorder: #7444d8;
+  --color-warn: #b45309;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+    --color-chrome: #f1f1f3;
+    --color-surface: #ffffff;
+    --color-surface-raised: #f7f7f9;
+    --color-surface-hover: #ebebef;
+    --color-line: #dcdce1;
+    --color-ink: #1b1c20;
+    --color-ink-muted: #585962;
+    --color-ink-faint: #8a8b93;
+    --color-accent: #1d8656;
+    --color-accent-hover: #177048;
+    --color-accent-soft: #d9f0e3;
+    --color-danger: #cf3439;
+    --color-danger-soft: #fbe3e4;
+    --color-reorder: #7444d8;
+    --color-warn: #b45309;
+  }
 }
 
 body {
@@ -153,14 +197,14 @@ body {
 
 /* Niveau 1 : quelque chose à revoir dans la phrase */
 .essay-prose .hint-sentence {
-  text-decoration: underline dotted color-mix(in srgb, var(--color-amber-400) 70%, transparent);
+  text-decoration: underline dotted color-mix(in srgb, var(--color-warn) 70%, transparent);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 
 /* Niveau 2 et plus : le passage exact */
 .essay-prose .hint-quote {
-  text-decoration: underline wavy var(--color-amber-400);
+  text-decoration: underline wavy var(--color-warn);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
 }

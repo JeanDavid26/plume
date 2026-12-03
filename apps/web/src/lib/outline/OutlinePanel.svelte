@@ -135,7 +135,7 @@
   {@const count = noteCounts.get(target.id) ?? 0}
   {#if count > 0}
     <span
-      class="flex items-center gap-0.5 rounded border border-amber-500/40 px-1 text-[10px] text-amber-400"
+      class="flex items-center gap-0.5 rounded border border-amber-500/40 px-1 text-[10px] text-warn"
       title={`${count} note${count > 1 ? 's' : ''}`}
     >
       <StickyNote size={10} />{count}

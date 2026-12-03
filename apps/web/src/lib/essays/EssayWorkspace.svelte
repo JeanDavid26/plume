@@ -31,7 +31,7 @@
   import { removeParagraph } from '#lib/editor/structure.js';
   import { paragraphRuns } from '#lib/editor/doc-utils.js';
   import Toast from '#lib/components/Toast.svelte';
-  import ExportMenu from '#lib/components/ExportMenu.svelte';
+  import ExportMenu, { type ExportFormat } from '#lib/components/ExportMenu.svelte';
   import { ApiError, fetchExport } from '#lib/api/client.js';
   import { saveBlob } from '#lib/download.js';
   import { describeError } from '#lib/essays/essay-list.svelte.js';
@@ -335,10 +335,10 @@
 
   /**
    * Markdown : produit dans le navigateur à partir du texte affiché (toujours à jour, et
-   * possible hors ligne). Word : produit par l'API, après un enregistrement immédiat pour
+   * possible hors ligne). Word et PDF : produits par l'API, après un enregistrement immédiat pour
    * qu'elle ait la dernière version.
    */
-  async function exportEssay(format: 'md' | 'docx') {
+  async function exportEssay(format: ExportFormat) {
     if (!editor || exporting) return;
     exporting = true;
     try {
@@ -352,8 +352,10 @@
       } else {
         await sync.flush();
         if (sync.status !== 'saved')
-          throw new Error('Enregistrement impossible : export Word annulé.');
-        const { blob, fileName } = await fetchExport(essayId, 'docx');
+          throw new Error(
+            `Enregistrement impossible : export ${format === 'pdf' ? 'PDF' : 'Word'} annulé.`,
+          );
+        const { blob, fileName } = await fetchExport(essayId, format);
         saveBlob(blob, fileName);
       }
     } catch (error) {

@@ -204,3 +204,10 @@ Validés : bouton dans Plume qui lance Claude Code (abonnement, pas l'API au tok
 - **Consigne selon l'étape** : au cadrage, au plan et au premier jet, surtout la structure et la clarté ; ensuite toutes les catégories, en commençant par le carnet. 8 indices au plus par relecture. Le registre familier d'un message entre collègues n'est pas signalé.
 - **Panneaux Notes et Indices exclusifs** à droite ; aucun soulignement en Produce.
 - **Faux `claude` pour les tests** (intégration et e2e) : il lance le vrai serveur MCP et parle JSON-RPC sur stdio, donc toute la chaîne est testée sans consommer de quota.
+
+## Choix par défaut (export PDF)
+
+- **PDF produit par l'API** (pdfkit), comme le Word : téléchargement direct, après un enregistrement immédiat ; mêmes règles (variantes actives, paragraphes vides ignorés, nom de fichier tiré du titre).
+- **Police Inter embarquée** (`@fontsource/inter`, sous-ensemble latin, normal, gras, italique) : les polices standard du PDF ne couvrent pas toute la typographie française (espace fine insécable, `œ`…). Un caractère hors de ce sous-ensemble (emoji, flèches) ne s'affiche pas.
+- **Mise en page** : A4, marges de 2,5 cm, titre en 22 pt, titres de section en 15 pt, texte en 11,5 pt, numéro de page « n / total » en bas.
+- **Plutôt que l'impression du navigateur** : un vrai téléchargement, sans boîte de dialogue ni en-têtes ajoutés par le navigateur, et le même chemin que l'export Word.

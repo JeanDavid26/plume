@@ -11,6 +11,7 @@
     "e2e:server": "nest build && node scripts/e2e-server.cjs"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/mongoose": "^12.0.2",
@@ -19,6 +20,7 @@
     "@plume/shared": "workspace:*",
     "docx": "^9.16.2",
     "mongoose": "^9.1.2",
+    "pdfkit": "^0.21.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "zod": "^4.3.5"
@@ -30,6 +32,7 @@
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.19.4",
+    "@types/pdfkit": "^0.17.7",
     "@types/supertest": "^7.0.0",
     "jest": "^30.0.0",
     "jszip": "^3.10.2",

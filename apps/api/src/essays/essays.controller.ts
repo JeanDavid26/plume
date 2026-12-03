@@ -24,7 +24,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { EssaysService, type ApplyOpsResult } from './essays.service';
 
 const essayIdPipe = new ZodValidationPipe(EssayId);
-const exportFormatPipe = new ZodValidationPipe(z.enum(['md', 'docx']));
+const exportFormatPipe = new ZodValidationPipe(z.enum(['md', 'docx', 'pdf']));
 
 @Controller('essays')
 export class EssaysController {
@@ -70,11 +70,11 @@ export class EssaysController {
     return this.essays.duplicate(id);
   }
 
-  /** `GET /essays/:id/export?format=md|docx` : téléchargement (variantes actives). */
+  /** `GET /essays/:id/export?format=md|docx|pdf` : téléchargement (variantes actives). */
   @Get(':id/export')
   async export(
     @Param('id', essayIdPipe) id: string,
-    @Query('format', exportFormatPipe) format: 'md' | 'docx',
+    @Query('format', exportFormatPipe) format: 'md' | 'docx' | 'pdf',
     @Res() res: Response,
   ): Promise<void> {
     const file = await this.essays.export(id, format);

@@ -82,7 +82,7 @@ export function essayToMarkdown(essay: ExportableEssay): string {
 }
 
 /** Nom de fichier à partir du titre : sans accents ni ponctuation, « essai » par défaut. */
-export function exportFileName(title: string, extension: 'md' | 'docx'): string {
+export function exportFileName(title: string, extension: 'md' | 'docx' | 'pdf'): string {
   const slug = title
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')

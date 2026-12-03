@@ -49,7 +49,7 @@ Variables d'environnement optionnelles : voir `.env.example` (à copier en `.env
 | Rewrite              | Ctrl+Alt+W                                                      | variantes d'une phrase, aperçu dans le paragraphe, choix de la variante active                                                                                          |
 | Reorder              | Ctrl+Alt+R                                                      | phrases, paragraphes et sections : glisser-déposer et Alt+↑/↓                                                                                                           |
 | Save for later       | Ctrl+Alt+L (phrase), Ctrl+Alt+Maj+L (§)                         | le texte part dans une note de l'essai, dans la même transaction que son retrait                                                                                        |
-| Export               | menu « Exporter »                                               | Markdown (dans le navigateur, hors ligne possible) ou Word via l'API ; variantes actives seulement                                                                      |
+| Export               | menu « Exporter »                                               | Markdown (dans le navigateur, hors ligne possible), Word ou PDF via l'API ; variantes actives seulement                                                                 |
 | Structure du texte   | Ctrl+Entrée ; Entrée dans un titre                              | nouvelle section après le paragraphe courant ; passage du titre au texte                                                                                                |
 | Afficher les phrases | bouton « Phrases »                                              | colore les phrases détectées (vérifier la segmentation)                                                                                                                 |
 
@@ -59,7 +59,7 @@ Variables d'environnement optionnelles : voir `.env.example` (à copier en `.env
 
 ```
 apps/web           SvelteKit + Svelte 5 (runes), Tailwind 4, TipTap (ProseMirror)
-apps/api           NestJS 12, Mongoose, docx
+apps/api           NestJS 12, Mongoose, docx, pdfkit
 apps/mcp           serveur MCP de Plume (relecture) : lire une section, ajouter un indice
 packages/shared    schémas Zod, types, segmentation et réconciliation des phrases,
                    applyOps (application des modifications), export Markdown
@@ -68,7 +68,7 @@ docs/ux-reference  captures de référence pour l'interface
 
 - **IDs de phrase** : un mark ProseMirror `sentence{id}` posé sur le texte ; la segmentation (`Intl.Segmenter`) tourne après chaque pause de frappe et réconcilie les IDs (position + similarité du texte).
 - **Sauvegarde** : le client envoie des lots d'opérations ciblées (`POST /api/essays/:id/ops`) ; l'API relit l'essai, applique la même fonction `applyOps` que le client, revalide et réécrit dans une transaction.
-- **API** : `/api/essays` (CRUD, `/duplicate`, `/ops`, `/export?format=md|docx`), `/api/notes` (liste, `PUT` idempotent, suppression), `/api/mistakes` (liste, `PUT` idempotent, suppression, `POST /starter`), `/api/hints` (liste, ajout validé, `PATCH` niveau/statut), `POST /api/essays/:id/reviews` et `GET /api/reviews/:id` (relecture).
+- **API** : `/api/essays` (CRUD, `/duplicate`, `/ops`, `/export?format=md|docx|pdf`), `/api/notes` (liste, `PUT` idempotent, suppression), `/api/mistakes` (liste, `PUT` idempotent, suppression, `POST /starter`), `/api/hints` (liste, ajout validé, `PATCH` niveau/statut), `POST /api/essays/:id/reviews` et `GET /api/reviews/:id` (relecture).
 - `@plume/shared` est compilé dans `dist/` (ESM) et consommé par le front et l'API. Les scripts racine le compilent avant `dev`, `test` et `typecheck`.
 - MongoDB tourne en replica set à un nœud pour disposer des transactions.
 

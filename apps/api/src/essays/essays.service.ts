@@ -26,6 +26,7 @@ import { toIso } from '../common/dates';
 import { HintsService } from '../hints/hints.service';
 import { NotesService } from '../notes/notes.service';
 import { essayToDocx } from './essay-docx';
+import { essayToPdf } from './essay-pdf';
 import { essayFromDoc, essayToDoc } from './essay.mapper';
 import { ESSAY_MODEL, type EssayDoc } from './essay.schema';
 
@@ -163,7 +164,7 @@ export class EssaysService {
   }
 
   /** Export de l'essai enregistré (variantes actives seulement). */
-  async export(id: string, format: 'md' | 'docx'): Promise<ExportedFile> {
+  async export(id: string, format: 'md' | 'docx' | 'pdf'): Promise<ExportedFile> {
     const essay = essayFromDoc(await this.findDoc(id));
     const exportable = exportableFromEssay(essay);
     if (format === 'md') {
@@ -171,6 +172,13 @@ export class EssaysService {
         fileName: exportFileName(essay.title, 'md'),
         contentType: 'text/markdown; charset=utf-8',
         body: Buffer.from(essayToMarkdown(exportable), 'utf8'),
+      };
+    }
+    if (format === 'pdf') {
+      return {
+        fileName: exportFileName(essay.title, 'pdf'),
+        contentType: 'application/pdf',
+        body: await essayToPdf(exportable),
       };
     }
     return {

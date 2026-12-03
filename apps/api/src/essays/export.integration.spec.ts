@@ -105,9 +105,29 @@ describe('export', () => {
     expect(xml).not.toContain('Version abandonnée');
   });
 
+  it('PDF : document A4 valide, nommé d’après le titre', async () => {
+    const essay = await seed();
+    const res = await http()
+      .get(`/api/essays/${essay.id}/export?format=pdf`)
+      .buffer(true)
+      .parse((r, done) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    expect(res.headers['content-disposition']).toContain('filename="pourquoi-ecrire.pdf"');
+    const pdf = (res.body as Buffer).toString('latin1');
+    expect(pdf.startsWith('%PDF-')).toBe(true);
+    expect(pdf).toMatch(/\/MediaBox \[0 0 595\.28 841\.89\]/);
+    // Police Inter embarquée (sous-ensemble)
+    expect(pdf).toMatch(/\/FontFile2|\/FontFile3|\/FontFile/);
+  });
+
   it('refuse un format inconnu et un essai inexistant', async () => {
     const essay = await seed();
-    await http().get(`/api/essays/${essay.id}/export?format=pdf`).expect(400);
+    await http().get(`/api/essays/${essay.id}/export?format=odt`).expect(400);
     await http()
       .get(`/api/essays/${newId('essay')}/export?format=md`)
       .expect(404);

@@ -35,7 +35,7 @@ async function seedEssay(request: APIRequestContext): Promise<string> {
   return essay.id;
 }
 
-test('Export : Markdown (texte affiché) et Word (via l’API)', async ({ page, request }) => {
+test('Export : Markdown (texte affiché), Word et PDF (via l’API)', async ({ page, request }) => {
   const id = await seedEssay(request);
   await page.goto(`/essays/${id}`);
   const editor = page.locator('.essay-prose');
@@ -64,4 +64,11 @@ test('Export : Markdown (texte affiché) et Word (via l’API)', async ({ page, 
   const bytes = await readFile((await docx.path())!);
   expect(bytes.subarray(0, 2).toString()).toBe('PK'); // archive zip (format Office)
   expect(bytes.length).toBeGreaterThan(2000);
+
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: /PDF/ }).click();
+  const pdf = await download;
+  expect(pdf.suggestedFilename()).toBe('pourquoi-ecrire.pdf');
+  expect((await readFile((await pdf.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
 });

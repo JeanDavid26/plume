@@ -1,13 +1,17 @@
+<script lang="ts" module>
+  export type ExportFormat = 'md' | 'docx' | 'pdf';
+</script>
+
 <script lang="ts">
   import { ChevronDown, Download } from '@lucide/svelte';
 
-  let { busy = false, onexport }: { busy?: boolean; onexport: (format: 'md' | 'docx') => void } =
+  let { busy = false, onexport }: { busy?: boolean; onexport: (format: ExportFormat) => void } =
     $props();
 
   let open = $state(false);
   let root: HTMLElement;
 
-  function choose(format: 'md' | 'docx') {
+  function choose(format: ExportFormat) {
     open = false;
     onexport(format);
   }
@@ -53,6 +57,14 @@
         class="block w-full px-3 py-1.5 text-left text-sm text-ink hover:bg-surface-hover"
       >
         Word <span class="text-ink-faint">(.docx)</span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        onclick={() => choose('pdf')}
+        class="block w-full px-3 py-1.5 text-left text-sm text-ink hover:bg-surface-hover"
+      >
+        PDF <span class="text-ink-faint">(.pdf)</span>
       </button>
     </div>
   {/if}

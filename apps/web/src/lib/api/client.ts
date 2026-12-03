@@ -109,7 +109,7 @@ export type Api = ReturnType<typeof createApi>;
 /** Télécharge l'export d'un essai produit par l'API (Word, Markdown). */
 export async function fetchExport(
   essayId: string,
-  format: 'md' | 'docx',
+  format: 'md' | 'docx' | 'pdf',
   fetchFn: Fetch = fetch,
 ): Promise<{ blob: Blob; fileName: string }> {
   let res: Response;

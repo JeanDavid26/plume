@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { LogOut } from '@lucide/svelte';
+  import { resolve } from '$app/paths';
+  import { KeyRound, LogOut } from '@lucide/svelte';
   import { createApi } from '#lib/api/client.js';
   import { forgetSession, session } from '#lib/auth/session.svelte.js';
 
@@ -66,12 +67,21 @@
             {user.email ?? 'Email non communiqué'} · {providerLabel}
           </p>
         </div>
+        <a
+          href={resolve('/acces-claude')}
+          role="menuitem"
+          onclick={() => (open = false)}
+          class="mt-1 flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-ink hover:bg-surface-hover"
+        >
+          <KeyRound size={14} />
+          Accès Claude
+        </a>
         <button
           type="button"
           role="menuitem"
           disabled={busy}
           onclick={logout}
-          class="mt-1 flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-ink hover:bg-surface-hover disabled:opacity-50"
+          class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-ink hover:bg-surface-hover disabled:opacity-50"
         >
           <LogOut size={14} />
           {busy ? 'Déconnexion…' : 'Se déconnecter'}

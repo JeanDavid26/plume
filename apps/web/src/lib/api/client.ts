@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
+  ApiToken,
   AuthProvider,
+  CreatedApiToken,
   CurrentUser,
   Essay,
   EssaySummary,
@@ -105,6 +107,9 @@ export function createApi(fetchFn: Fetch = fetch) {
     logout: () => request(fetchFn, 'POST', '/auth/logout', NoContent),
     testLogin: (name: string) =>
       request(fetchFn, 'POST', '/auth/test-login', CurrentUser, { name }),
+    listTokens: () => request(fetchFn, 'GET', '/tokens', ApiToken.array()),
+    createToken: (name: string) => request(fetchFn, 'POST', '/tokens', CreatedApiToken, { name }),
+    revokeToken: (id: string) => request(fetchFn, 'DELETE', `/tokens/${id}`, NoContent),
     listEssays: () => request(fetchFn, 'GET', '/essays', EssaySummary.array()),
     getEssay: (id: string) => request(fetchFn, 'GET', `/essays/${id}`, Essay),
     createEssay: (body: CreateEssayRequest = {}) =>

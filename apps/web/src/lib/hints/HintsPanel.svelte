@@ -5,6 +5,7 @@
     EyeOff,
     LoaderCircle,
     NotebookPen,
+    RefreshCw,
     Sparkles,
     X,
   } from '@lucide/svelte';
@@ -23,6 +24,7 @@
     onhover,
     ongoto,
     ondismisserror,
+    onrefresh,
     onclose,
   }: {
     /** Indices ouverts, dans l'ordre du texte. */
@@ -39,6 +41,8 @@
     onhover: (id: string | null) => void;
     ongoto: (sentenceId: string) => void;
     ondismisserror: () => void;
+    /** Recharger les indices (ajoutés depuis Claude Code, par exemple). */
+    onrefresh: () => void;
     onclose: () => void;
   } = $props();
 
@@ -48,15 +52,27 @@
 <div class="flex h-full flex-col">
   <div class="flex items-center justify-between px-4 pt-4 pb-2">
     <h2 class="font-title text-base font-semibold">Indices</h2>
-    <button
-      type="button"
-      onclick={onclose}
-      aria-label="Fermer les indices"
-      title="Fermer les indices"
-      class="grid size-7 place-items-center rounded-md text-ink-muted hover:bg-surface-hover hover:text-ink"
-    >
-      <ChevronsRight size={15} />
-    </button>
+    <div class="flex items-center gap-0.5">
+      <button
+        type="button"
+        onclick={onrefresh}
+        disabled={reviewing}
+        aria-label="Actualiser les indices"
+        title="Actualiser (indices ajoutés depuis Claude Code)"
+        class="grid size-7 place-items-center rounded-md text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-40"
+      >
+        <RefreshCw size={14} />
+      </button>
+      <button
+        type="button"
+        onclick={onclose}
+        aria-label="Fermer les indices"
+        title="Fermer les indices"
+        class="grid size-7 place-items-center rounded-md text-ink-muted hover:bg-surface-hover hover:text-ink"
+      >
+        <ChevronsRight size={15} />
+      </button>
+    </div>
   </div>
 
   <div class="border-b border-line px-4 pb-3">

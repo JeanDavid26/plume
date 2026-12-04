@@ -637,6 +637,8 @@
   };
   function onvisibilitychange() {
     if (document.visibilityState === 'hidden') flushNow();
+    // Retour sur l'onglet : des indices ont pu arriver par un Claude branché sur Plume
+    else void hints.refresh();
   }
 
   onDestroy(() => {
@@ -836,6 +838,7 @@
           onhover={(id) => (activeHintId = id)}
           ongoto={selectSentence}
           ondismisserror={() => hints.dismissError()}
+          onrefresh={() => hints.refresh()}
           onclose={() => (side = null)}
         />
       </aside>

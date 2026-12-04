@@ -57,6 +57,21 @@ describe('EssayHints', () => {
     expect(hints.open.map((h) => h.id)).toEqual(['hn_open00000001']);
   });
 
+  it('actualise les indices (ajoutés depuis Claude Code), sauf pendant une relecture', async () => {
+    const { api, hints } = setup();
+    await hints.load();
+    api.listHints.mockResolvedValue([hint('hn_extern000001')]);
+    await hints.refresh();
+    expect(hints.open.map((h) => h.id)).toEqual(['hn_extern000001']);
+
+    api.startReview.mockResolvedValue(review('running'));
+    await hints.startReview('sc_aaaaaaaa0001');
+    api.listHints.mockClear();
+    await hints.refresh();
+    expect(api.listHints).not.toHaveBeenCalled();
+    hints.dispose();
+  });
+
   it('suit la relecture jusqu’au bout, puis recharge les indices', async () => {
     vi.useFakeTimers();
     const { api, hints } = setup();

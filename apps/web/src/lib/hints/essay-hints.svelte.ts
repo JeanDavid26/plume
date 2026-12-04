@@ -36,6 +36,15 @@ export class EssayHints {
     }
   }
 
+  /**
+   * Recharge les indices : ceux qu'un Claude branché par jeton personnel ajoute depuis un
+   * autre outil. Pas pendant une relecture (elle recharge à la fin).
+   */
+  async refresh(): Promise<void> {
+    if (this.reviewing || this.disposed) return;
+    await this.load();
+  }
+
   /** Lance la relecture d'une section, puis la suit jusqu'au bout. */
   async startReview(sectionId: string): Promise<void> {
     if (this.reviewing) return;

@@ -31,6 +31,19 @@
 }
 
 /*
+ * Couleurs des sections (filet dans l'éditeur, carte du plan). Hors de @theme : Tailwind ne
+ * garde que les variables de thème qu'il voit utilisées, et celles-ci sont choisies au calcul.
+ */
+:root {
+  --color-section-0: #2bb177;
+  --color-section-1: #4f8ff7;
+  --color-section-2: #a17cf6;
+  --color-section-3: #e3a33b;
+  --color-section-4: #e8687c;
+  --color-section-5: #2fb3c6;
+}
+
+/*
  * Thème clair : data-theme="light" sur <html>, ou réglage du système quand aucun choix
  * n'est fait (data-theme absent). Mêmes jetons, seules les valeurs changent.
  */
@@ -54,6 +67,12 @@ html {
   --color-danger-soft: #fbe3e4;
   --color-reorder: #7444d8;
   --color-warn: #b45309;
+  --color-section-0: #1d8656;
+  --color-section-1: #2f6fd8;
+  --color-section-2: #7a52d6;
+  --color-section-3: #b9781a;
+  --color-section-4: #cc4459;
+  --color-section-5: #18879a;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
@@ -73,6 +92,12 @@ html {
     --color-danger-soft: #fbe3e4;
     --color-reorder: #7444d8;
     --color-warn: #b45309;
+    --color-section-0: #1d8656;
+    --color-section-1: #2f6fd8;
+    --color-section-2: #7a52d6;
+    --color-section-3: #b9781a;
+    --color-section-4: #cc4459;
+    --color-section-5: #18879a;
   }
 }
 
@@ -133,6 +158,16 @@ body {
 .essay-prose .is-highlighted {
   @apply rounded-sm bg-accent-soft;
   box-shadow: 0 0 0 6px var(--color-accent-soft);
+}
+
+/* Section dépliée dans le plan : filet vertical à gauche de chaque bloc (sans décaler le texte) */
+.essay-prose .is-outline-open > * {
+  position: relative;
+}
+.essay-prose .is-outline-open > *::before {
+  content: '';
+  @apply absolute top-0.5 bottom-0.5 -left-3 w-[3px] rounded-full;
+  background: var(--section-color, var(--color-accent));
 }
 
 /* Phrase mise en évidence (survol d'une note) */

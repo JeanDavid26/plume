@@ -54,8 +54,8 @@
 </script>
 
 <div class="flex h-full flex-col">
-  <div class="flex items-center justify-between px-4 pt-4 pb-2">
-    <h2 class="font-title text-base font-semibold">Indices</h2>
+  <div class="flex items-center justify-between px-5 pt-5 pb-2">
+    <h2 class="font-title text-lg font-semibold">Indices</h2>
     <div class="flex items-center gap-0.5">
       <button
         type="button"
@@ -79,7 +79,7 @@
     </div>
   </div>
 
-  <div class="border-b border-line px-4 pb-3">
+  <div class="border-b border-line px-5 pb-3">
     {#if serverReview}
       <button
         type="button"
@@ -94,7 +94,7 @@
           <Sparkles size={14} /> Relire la section
         {/if}
       </button>
-      <p class="mt-1.5 truncate text-[11px] text-ink-faint">
+      <p class="mt-1.5 truncate text-xs text-ink-faint">
         {#if reviewing}
           Claude Code relit (ton abonnement), sans réécrire ton texte.
         {:else if sectionLabel}
@@ -104,7 +104,7 @@
         {/if}
       </p>
     {:else}
-      <p class="text-xs leading-relaxed text-ink-muted">
+      <p class="text-[13px] leading-relaxed text-ink-muted">
         Pour une relecture, demande-la à ton Claude Code branché sur Plume (<a
           href={resolve('/acces-claude')}
           class="text-accent hover:text-accent-hover"
@@ -115,11 +115,11 @@
     {/if}
   </div>
 
-  <div class="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-4">
+  <div class="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-5 py-4">
     {#if error}
       <div
         role="alert"
-        class="flex items-start gap-2 rounded-md border border-danger/40 bg-danger-soft px-3 py-2 text-xs"
+        class="flex items-start gap-2 rounded-md border border-danger/40 bg-danger-soft px-3 py-2 text-[13px]"
       >
         <p class="flex-1">{error}</p>
         <button type="button" aria-label="Fermer" onclick={ondismisserror}><X size={13} /></button>
@@ -138,28 +138,28 @@
           <button
             type="button"
             onclick={() => ongoto(hint.sentenceId)}
-            class="rounded bg-amber-400/15 px-1.5 py-0.5 text-[11px] text-warn hover:bg-amber-400/25"
+            class="rounded bg-amber-400/15 px-1.5 py-0.5 text-xs text-warn hover:bg-amber-400/25"
             title="Aller à la phrase"
           >
             {category.label}
           </button>
-          <span class="text-[10px] text-ink-faint">Niveau {hint.level}/3</span>
+          <span class="text-[11px] text-ink-faint">Niveau {hint.level}/3</span>
         </div>
-        <p class="mt-2 text-[13px] leading-relaxed text-ink">{hint.question}</p>
+        <p class="mt-2 text-sm leading-relaxed text-ink">{hint.question}</p>
         {#if hint.level >= 2}
-          <p class="mt-2 text-[13px] text-ink-muted">
+          <p class="mt-2 text-sm text-ink-muted">
             Passage : <span class="text-warn">« {hint.quote} »</span>
           </p>
         {/if}
         {#if hint.level >= 3}
-          <p class="mt-2 text-[13px] leading-relaxed text-ink-muted">{hint.explanation}</p>
+          <p class="mt-2 text-sm leading-relaxed text-ink-muted">{hint.explanation}</p>
         {/if}
         <div class="mt-2.5 flex flex-wrap items-center gap-1">
           {#if hint.level < 3}
             <button
               type="button"
               onclick={() => onreveal(hint.id)}
-              class="rounded border border-line px-2 py-0.5 text-[11px] text-ink-muted hover:border-accent hover:text-ink"
+              class="rounded border border-line px-2 py-0.5 text-xs text-ink-muted hover:border-accent hover:text-ink"
             >
               {nextLabel[hint.level as 1 | 2]}
             </button>
@@ -167,7 +167,7 @@
           <button
             type="button"
             onclick={() => onfixed(hint.id)}
-            class="flex items-center gap-1 rounded border border-line px-2 py-0.5 text-[11px] text-ink-muted hover:border-accent hover:text-ink"
+            class="flex items-center gap-1 rounded border border-line px-2 py-0.5 text-xs text-ink-muted hover:border-accent hover:text-ink"
           >
             <Check size={11} /> C’est corrigé
           </button>
@@ -175,7 +175,7 @@
             type="button"
             onclick={() => oncarnet(hint)}
             title="Ajouter au carnet d’erreurs"
-            class="flex items-center gap-1 rounded border border-line px-2 py-0.5 text-[11px] text-ink-muted hover:border-accent hover:text-ink"
+            class="flex items-center gap-1 rounded border border-line px-2 py-0.5 text-xs text-ink-muted hover:border-accent hover:text-ink"
           >
             <NotebookPen size={11} /> Au carnet
           </button>
@@ -192,7 +192,7 @@
       </article>
     {:else}
       {#if !reviewing && !error}
-        <p class="text-xs leading-relaxed text-ink-faint">
+        <p class="text-[13px] leading-relaxed text-ink-faint">
           Aucun indice. « Relire la section » demande à Claude Code de pointer les erreurs de la
           section sous le curseur, en commençant par celles de ton carnet. Il ne réécrit rien : à
           toi de corriger.

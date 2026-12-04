@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import {
+    Archive,
     ChevronDown,
     ChevronsDownUp,
     ChevronsUpDown,
@@ -9,15 +10,18 @@
     MessageSquarePlus,
     Plus,
     StickyNote,
-    Archive,
+    X,
   } from '@lucide/svelte';
+  import RunsText from '../components/RunsText.svelte';
   import { stepTarget, type MoveTarget, type OutlineSection } from '../editor/outline.js';
   import type { HighlightTarget } from '../editor/plugins/highlight.js';
   import { UNTITLED } from '../format.js';
   import { dropTarget, halfOf, type DragItem, type DropHint } from './drop.js';
+  import { sectionColors, sectionColorVar } from './section-colors.js';
 
   let {
     outline,
+    expanded,
     onhover,
     onfocus,
     onmove,
@@ -27,6 +31,11 @@
     onsaveforlater,
   }: {
     outline: OutlineSection[];
+    /**
+     * Sections dépliées (repliées par défaut). Partagé avec l'éditeur, qui marque d'un filet
+     * les sections détaillées dans le plan.
+     */
+    expanded: SvelteSet<string>;
     /** Survol d'une carte : mettre le bloc en évidence dans l'éditeur (null : plus rien). */
     onhover: (target: HighlightTarget | null) => void;
     /** Clic ou Entrée sur une carte : aller au bloc dans l'éditeur. */
@@ -40,17 +49,52 @@
     onsaveforlater?: (paragraphId: string) => void;
   } = $props();
 
-  const collapsed = new SvelteSet<string>();
-  const allCollapsed = $derived(outline.length > 0 && outline.every((s) => collapsed.has(s.id)));
+  const anyExpanded = $derived(outline.some((s) => expanded.has(s.id)));
+  // Une couleur par section, la même que le filet de ses paragraphes dans l'éditeur
+  const colors = $derived(sectionColors(outline.map((s) => s.id)));
 
   function toggleAll() {
-    if (allCollapsed) collapsed.clear();
-    else for (const s of outline) collapsed.add(s.id);
+    if (anyExpanded) expanded.clear();
+    else for (const s of outline) expanded.add(s.id);
   }
 
   function toggle(id: string) {
-    if (collapsed.has(id)) collapsed.delete(id);
-    else collapsed.add(id);
+    if (expanded.has(id)) expanded.delete(id);
+    else expanded.add(id);
+  }
+
+  // Une section qui apparaît (Nouvelle section, Ctrl+Entrée) s'ouvre : on va y écrire.
+  // Les sections du premier plan non vide (chargement de l'essai) restent repliées.
+  const known = new Set<string>();
+  let seeded = false;
+  $effect(() => {
+    if (outline.length === 0) return;
+    for (const s of outline) {
+      if (known.has(s.id)) continue;
+      known.add(s.id);
+      if (seeded) expanded.add(s.id);
+    }
+    seeded = true;
+  });
+
+  // ---------- Bandeau d'aide (refermé une fois pour toutes) ----------
+
+  const TIP_KEY = 'plume-outline-tip-dismissed';
+  let showTip = $state(readTip());
+  function readTip(): boolean {
+    try {
+      return localStorage.getItem(TIP_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  }
+  function dismissTip() {
+    showTip = false;
+    try {
+      localStorage.setItem(TIP_KEY, '1');
+    } catch {
+      // Stockage indisponible : le bandeau reviendra au prochain chargement
+    }
   }
 
   // ---------- Glisser-déposer ----------
@@ -135,10 +179,10 @@
   {@const count = noteCounts.get(target.id) ?? 0}
   {#if count > 0}
     <span
-      class="flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 px-1 text-[10px] text-warn"
+      class="flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 px-1 text-[11px] text-warn"
       title={`${count} note${count > 1 ? 's' : ''}`}
     >
-      <StickyNote size={10} />{count}
+      <StickyNote size={11} />{count}
     </span>
   {/if}
 {/snippet}
@@ -151,70 +195,97 @@
       title="Ajouter une note"
       onclick={() => onaddnote(target)}
       class={[
-        'grid size-5 place-items-center rounded text-ink-faint hover:text-ink focus:opacity-100',
+        'grid size-6 place-items-center rounded text-ink-faint hover:text-ink focus:opacity-100',
         revealClass,
       ]}
     >
-      <MessageSquarePlus size={12} />
+      <MessageSquarePlus size={14} />
     </button>
   {/if}
 {/snippet}
 
 <div class="flex h-full flex-col">
-  <div class="flex items-center justify-between px-4 pt-4 pb-3">
-    <h2 class="font-title text-base font-semibold">Plan</h2>
+  <div class="flex items-center justify-between px-5 pt-5 pb-3">
+    <h2 class="font-title text-lg font-semibold">Plan</h2>
     <button
       type="button"
       onclick={toggleAll}
-      aria-label={allCollapsed ? 'Tout déplier' : 'Tout replier'}
-      title={`${allCollapsed ? 'Tout déplier' : 'Tout replier'} (Alt+Maj+E)`}
-      class="grid size-7 place-items-center rounded-md text-ink-muted hover:bg-surface-hover hover:text-ink"
+      aria-label={anyExpanded ? 'Tout replier' : 'Tout déplier'}
+      title={`${anyExpanded ? 'Tout replier' : 'Tout déplier'} (Alt+Maj+E)`}
+      class="grid size-8 place-items-center rounded-md text-ink-muted hover:bg-surface-hover hover:text-ink"
     >
-      {#if allCollapsed}<ChevronsUpDown size={15} />{:else}<ChevronsDownUp size={15} />{/if}
+      {#if anyExpanded}<ChevronsDownUp size={16} />{:else}<ChevronsUpDown size={16} />{/if}
     </button>
   </div>
 
-  <div class="px-4 pb-3">
+  {#if showTip}
+    <div
+      class="mx-5 mb-4 flex items-start gap-2 rounded-md border border-accent/40 bg-accent-soft/40 px-3 py-2.5 text-[13px] leading-relaxed text-ink-muted"
+    >
+      <p class="flex-1">
+        Le plan donne la structure de l’essai : une carte par section. Déplie une section pour voir
+        ses paragraphes, glisse les cartes pour réorganiser (ou Alt+↑/↓).
+      </p>
+      <button
+        type="button"
+        onclick={dismissTip}
+        aria-label="Fermer l’aide"
+        class="mt-0.5 shrink-0 text-ink-faint hover:text-ink"
+      >
+        <X size={14} />
+      </button>
+    </div>
+  {/if}
+
+  <div class="border-b border-line px-5 pb-4">
     <button
       type="button"
       onclick={onadd}
-      class="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
+      class="flex items-center gap-1.5 rounded-md bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover"
     >
-      <Plus size={14} /> Nouvelle section
+      <Plus size={15} /> Nouvelle section
     </button>
   </div>
 
   <ol
     bind:this={list}
-    class="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-6"
+    class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pt-5 pb-8"
     aria-label="Plan de l’essai"
   >
     {#each outline as section (section.id)}
-      {@const isCollapsed = collapsed.has(section.id)}
+      {@const isOpen = expanded.has(section.id)}
+      {@const color = sectionColorVar(colors.get(section.id) ?? 0)}
       <li
+        style:--section-color={color}
         draggable="true"
         ondragstart={(e) => onDragStart(e, { kind: 'section', id: section.id })}
         ondragend={onDragEnd}
         ondragover={(e) => overSection(e, section.id)}
         ondrop={onDrop}
         class={[
-          'rounded-md border border-line bg-surface-raised transition-opacity',
+          'overflow-hidden rounded-lg border bg-surface-raised transition-[opacity,border-color]',
+          isOpen ? 'border-(--section-color)' : 'border-line hover:border-ink-faint/60',
           dragging?.id === section.id && 'opacity-40',
           hintClass('section', section.id),
         ]}
       >
         <div
-          class="group group/card flex items-start gap-1 px-2 py-2"
+          class={[
+            'group group/card flex items-center gap-1.5 py-3.5 pr-3 pl-2',
+            isOpen && 'border-b border-line bg-surface-hover/50',
+          ]}
           role="presentation"
           onmouseenter={() => !dragging && onhover({ kind: 'section', id: section.id })}
           onmouseleave={() => onhover(null)}
         >
           <span
-            class="mt-0.5 cursor-grab text-ink-faint opacity-0 group-hover:opacity-100"
+            class="cursor-grab text-ink-faint opacity-0 group-hover:opacity-100"
             aria-hidden="true"
           >
-            <GripVertical size={14} />
+            <GripVertical size={15} />
           </span>
+          <span class="size-2.5 shrink-0 rounded-full bg-(--section-color)" aria-hidden="true"
+          ></span>
           <button
             type="button"
             data-card={section.id}
@@ -222,7 +293,7 @@
             onkeydown={(e) => onCardKeydown(e, { kind: 'section', id: section.id })}
             title="Aller à la section (Alt+↑/↓ pour déplacer)"
             class={[
-              'min-w-0 flex-1 rounded text-left font-title text-sm leading-snug font-medium',
+              'min-w-0 flex-1 rounded text-left font-title text-[15px] leading-snug font-semibold',
               section.title ? 'text-ink' : 'text-ink-faint italic',
             ]}
           >
@@ -238,16 +309,16 @@
           <button
             type="button"
             onclick={() => toggle(section.id)}
-            aria-label={isCollapsed ? 'Déplier la section' : 'Replier la section'}
-            aria-expanded={!isCollapsed}
-            class="grid size-6 shrink-0 place-items-center rounded text-ink-muted hover:bg-surface-hover hover:text-ink"
+            aria-label={isOpen ? 'Replier la section' : 'Déplier la section'}
+            aria-expanded={isOpen}
+            class="grid size-7 shrink-0 place-items-center rounded text-ink-muted hover:bg-surface-hover hover:text-ink"
           >
-            <ChevronDown size={14} class={['transition-transform', isCollapsed && '-rotate-90']} />
+            <ChevronDown size={16} class={['transition-transform', isOpen && 'rotate-180']} />
           </button>
         </div>
 
-        {#if !isCollapsed}
-          <ol class="space-y-1 px-2 pb-2">
+        {#if isOpen}
+          <ol class="space-y-1 p-2">
             {#each section.paragraphs as paragraph (paragraph.id)}
               <li
                 draggable="true"
@@ -261,7 +332,7 @@
                 onmouseenter={() => !dragging && onhover({ kind: 'paragraph', id: paragraph.id })}
                 onmouseleave={() => onhover(null)}
                 class={[
-                  'group/card relative flex items-start rounded border-l-2 border-transparent hover:border-accent hover:bg-surface-hover',
+                  'group/card relative flex items-start rounded-md border-l-[3px] border-transparent hover:border-(--section-color) hover:bg-surface-hover',
                   dragging?.id === paragraph.id && 'opacity-40',
                   hintClass('paragraph', paragraph.id),
                 ]}
@@ -273,21 +344,23 @@
                   onkeydown={(e) => onCardKeydown(e, { kind: 'paragraph', id: paragraph.id })}
                   title="Aller au paragraphe (Alt+↑/↓ pour déplacer)"
                   class={[
-                    'min-w-0 flex-1 cursor-grab px-2 py-1.5 text-left text-xs leading-relaxed',
-                    paragraph.empty ? 'text-ink-faint italic' : 'text-ink-muted',
+                    'min-w-0 flex-1 cursor-grab px-3 py-2.5 text-left text-sm leading-relaxed',
+                    paragraph.empty ? 'text-ink-faint italic' : 'text-ink',
                   ]}
                 >
                   <span class="line-clamp-3">
-                    {paragraph.empty ? 'Paragraphe vide' : paragraph.summary}
+                    {#if paragraph.empty}Paragraphe vide{:else}<RunsText
+                        runs={paragraph.runs}
+                      />{/if}
                   </span>
                 </button>
                 <!-- Le compteur a sa propre place : le texte ne passe jamais dessous -->
-                <span class="mt-1.5 mr-1.5 flex shrink-0 empty:hidden">
+                <span class="mt-3 mr-2 flex shrink-0 empty:hidden">
                   {@render noteCount({ kind: 'paragraph', id: paragraph.id })}
                 </span>
                 <!-- Actions au survol, sur fond opaque par-dessus le texte -->
                 <span
-                  class="pointer-events-none absolute top-1 right-1 flex items-center gap-1 rounded bg-surface-hover pl-1 opacity-0 group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 group-hover/card:pointer-events-auto group-hover/card:opacity-100"
+                  class="pointer-events-none absolute top-1.5 right-1.5 flex items-center gap-1 rounded bg-surface-hover pl-1 opacity-0 group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 group-hover/card:pointer-events-auto group-hover/card:opacity-100"
                 >
                   {@render addNote({ kind: 'paragraph', id: paragraph.id }, '')}
                   {#if onsaveforlater && !paragraph.empty}
@@ -296,9 +369,9 @@
                       aria-label="Mettre de côté"
                       title="Mettre de côté dans une note (Ctrl+Alt+Maj+L)"
                       onclick={() => onsaveforlater(paragraph.id)}
-                      class="grid size-5 place-items-center rounded text-ink-faint hover:text-ink"
+                      class="grid size-6 place-items-center rounded text-ink-faint hover:text-ink"
                     >
-                      <Archive size={12} />
+                      <Archive size={14} />
                     </button>
                   {/if}
                 </span>

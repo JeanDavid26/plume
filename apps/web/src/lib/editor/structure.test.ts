@@ -35,14 +35,24 @@ const shape = (t: ReturnType<typeof createTestState>) =>
   outlineOf(t.state.doc).map((s) => [s.title, ...s.paragraphs.map((p) => p.id.slice(-2))]);
 
 describe('outlineOf', () => {
-  it('résume chaque paragraphe par sa première phrase', () => {
+  it('donne le texte de chaque paragraphe, avec sa mise en forme', () => {
     const outline = outlineOf(essay().state.doc);
     expect(outline[0]).toEqual({
       id: 'sc_section0001',
       title: 'Intro',
       paragraphs: [
-        { id: 'pg_paragraph01', summary: 'Première phrase.', empty: false },
-        { id: 'pg_paragraph02', summary: 'Deuxième.', empty: false },
+        {
+          id: 'pg_paragraph01',
+          summary: 'Première phrase. Suite du paragraphe.',
+          runs: [{ text: 'Première phrase. Suite du paragraphe.', marks: [] }],
+          empty: false,
+        },
+        {
+          id: 'pg_paragraph02',
+          summary: 'Deuxième.',
+          runs: [{ text: 'Deuxième.', marks: [] }],
+          empty: false,
+        },
       ],
     });
   });

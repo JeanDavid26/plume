@@ -68,21 +68,21 @@
       title={orphan ? 'La cible de cette note n’existe plus' : 'Aller au texte'}
       class="min-w-0 flex-1 text-left disabled:cursor-default"
     >
-      <span class="flex items-center gap-1 text-[11px] tracking-wide text-ink-faint uppercase">
+      <span class="flex items-center gap-1 text-xs tracking-wide text-ink-faint uppercase">
         {#if orphan}<LinkBroken size={11} />{/if}
         {orphan ? ORPHAN_LABELS[note.target.kind] : TARGET_LABELS[note.target.kind]}
       </span>
       {#if note.origin.type === 'savedForLater'}
-        <span class="mt-1 block text-[11px] text-ink-faint">
+        <span class="mt-1 block text-xs text-ink-faint">
           Mis de côté depuis {note.origin.fromKind === 'sentence' ? 'une phrase' : 'un paragraphe'}
         </span>
       {/if}
       {#if context && note.target.kind !== 'essay'}
-        <span class="mt-1 line-clamp-2 text-xs text-ink-muted italic">« {context} »</span>
+        <span class="mt-1 line-clamp-2 text-[13px] text-ink-muted italic">« {context} »</span>
       {/if}
     </button>
     {#if confirmDelete}
-      <span class="flex shrink-0 items-center gap-1 text-xs">
+      <span class="flex shrink-0 items-center gap-1 text-[13px]">
         <button type="button" class="text-danger hover:underline" onclick={onremove}>
           Supprimer
         </button>
@@ -139,5 +139,5 @@
     </button>
   {/if}
 
-  <footer class="mt-2 text-[11px] text-ink-faint">{formatRelativeDate(note.updatedAt)}</footer>
+  <footer class="mt-2 text-xs text-ink-faint">{formatRelativeDate(note.updatedAt)}</footer>
 </article>

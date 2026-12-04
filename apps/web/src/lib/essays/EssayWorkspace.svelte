@@ -17,6 +17,8 @@
   import { addSection, applyMove, blockTextStart } from '#lib/editor/structure.js';
   import ModeRail, { type Mode } from '#lib/components/ModeRail.svelte';
   import OutlinePanel from '#lib/outline/OutlinePanel.svelte';
+  import { SvelteSet } from 'svelte/reactivity';
+  import { openSectionsKey } from '#lib/editor/plugins/open-sections.js';
   import { sentencesOutline } from '#lib/editor/outline.js';
   import {
     replaceSentence,
@@ -274,6 +276,16 @@
         editor.state.tr.setMeta(rewriteKey, { active, sentenceId, preview: null }),
       );
     }
+  });
+
+  // Sections dépliées dans le plan (repliées par défaut) : filet dans l'éditeur, plan ouvert
+  const openSections = new SvelteSet<string>();
+  $effect(() => {
+    const open = panel === 'outline' && !produce ? new Set(openSections) : new Set<string>();
+    if (!editor) return;
+    const current = openSectionsKey.getState(editor.state);
+    const same = current?.size === open.size && [...open].every((id) => current.has(id));
+    if (!same) editor.view.dispatch(editor.state.tr.setMeta(openSectionsKey, open));
   });
 
   // ---------- Save for later : envoyer une phrase ou un paragraphe dans une note ----------
@@ -721,10 +733,11 @@
     {/if}
     {#if !produce && panel === 'outline'}
       <aside
-        class="my-3 mr-3 w-72 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
+        class="my-3 mr-3 w-[26rem] shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
       >
         <OutlinePanel
           {outline}
+          expanded={openSections}
           onhover={highlight}
           onfocus={focusBlock}
           onmove={move}
@@ -737,7 +750,7 @@
     {/if}
     {#if !produce && panel === 'rewrite'}
       <aside
-        class="my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
+        class="my-3 mr-3 w-96 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
         aria-label="Réécriture"
       >
         <RewritePanel
@@ -757,7 +770,7 @@
     {/if}
     {#if !produce && panel === 'reorder'}
       <aside
-        class="my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
+        class="my-3 mr-3 w-96 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
         aria-label="Réorganisation"
       >
         <ReorderPanel
@@ -808,7 +821,7 @@
     </main>
     {#if !produce && side === 'notes'}
       <aside
-        class="my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
+        class="my-3 mr-3 w-96 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
         aria-label="Notes"
       >
         <NotesPanel
@@ -831,7 +844,7 @@
     {/if}
     {#if !produce && side === 'hints'}
       <aside
-        class="my-3 mr-3 w-80 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
+        class="my-3 mr-3 w-96 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
         aria-label="Indices"
       >
         <HintsPanel

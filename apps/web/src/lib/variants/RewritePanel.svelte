@@ -2,6 +2,7 @@
   import { Archive, PenLine, Plus } from '@lucide/svelte';
   import type { SentenceOutlineSection } from '../editor/outline.js';
   import { UNTITLED } from '../format.js';
+  import { sectionColors, sectionColorVar } from '../outline/section-colors.js';
   import type { VariantView } from './variants.svelte.js';
   import VariantRow from './VariantRow.svelte';
 
@@ -43,27 +44,36 @@
       ?.querySelector<HTMLElement>(`[data-sentence="${selectedId}"]`)
       ?.scrollIntoView({ block: 'nearest' });
   });
+  // Même couleur de section que dans le plan et l'éditeur
+  const colors = $derived(sectionColors(sections.map((s) => s.id)));
 </script>
 
 <div class="flex h-full flex-col">
-  <div class="px-4 pt-4 pb-1">
-    <h2 class="font-title text-base font-semibold">Réécriture</h2>
-    <p class="mt-1 text-[11px] text-ink-faint">
+  <div class="px-5 pt-5 pb-1">
+    <h2 class="font-title text-lg font-semibold">Réécriture</h2>
+    <p class="mt-1 text-xs text-ink-faint">
       Choisissez une phrase, écrivez des variantes, comparez-les dans le paragraphe (survol) et
       gardez la meilleure.
     </p>
   </div>
 
-  <div bind:this={list} class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
+  <div bind:this={list} class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-3">
     {#each sections as section (section.id)}
       <section aria-label={section.title || UNTITLED}>
         {#if section.title}
-          <h3 class="mb-2 font-title text-[13px] font-medium text-ink-muted">{section.title}</h3>
+          <h3 class="mb-2 flex items-center gap-2 font-title text-[15px] font-semibold text-ink">
+            <span
+              class="size-2.5 shrink-0 rounded-full"
+              style:background={sectionColorVar(colors.get(section.id) ?? 0)}
+              aria-hidden="true"
+            ></span>
+            {section.title}
+          </h3>
         {/if}
         <div class="space-y-2">
           {#each section.paragraphs as paragraph (paragraph.id)}
             {#if paragraph.sentences.length > 0}
-              <ol class="space-y-0.5 rounded-md border border-line bg-surface-raised p-1">
+              <ol class="space-y-1 rounded-md border border-line bg-surface-raised p-1">
                 {#each paragraph.sentences as sentence (sentence.id)}
                   {@const selected = sentence.id === selectedId}
                   {@const count = countOf(sentence.id)}
@@ -74,9 +84,7 @@
                         class="rounded border border-accent/40 bg-surface p-2"
                         aria-label="Variantes de la phrase"
                       >
-                        <div
-                          class="mb-1 flex items-center justify-between text-[11px] text-ink-faint"
-                        >
+                        <div class="mb-1 flex items-center justify-between text-xs text-ink-faint">
                           <span>
                             {view.variants.length} variante{view.variants.length > 1 ? 's' : ''}
                           </span>
@@ -119,12 +127,12 @@
                       <button
                         type="button"
                         onclick={() => onselect(sentence.id)}
-                        class="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-[13px] leading-relaxed text-ink-muted hover:bg-surface-hover hover:text-ink"
+                        class="flex w-full items-start gap-2 rounded px-2.5 py-2 text-left text-sm leading-relaxed text-ink hover:bg-surface-hover"
                       >
                         <span class="line-clamp-2 min-w-0 flex-1">{sentence.text.trim()}</span>
                         {#if count > 1}
                           <span
-                            class="mt-0.5 flex shrink-0 items-center gap-0.5 rounded border border-accent/40 px-1 text-[10px] text-accent"
+                            class="mt-0.5 flex shrink-0 items-center gap-0.5 rounded border border-accent/40 px-1 text-[11px] text-accent"
                             title={`${count} variantes`}
                           >
                             <PenLine size={10} />{count}

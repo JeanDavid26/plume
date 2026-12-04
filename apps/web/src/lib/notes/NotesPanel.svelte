@@ -90,12 +90,12 @@
 {/snippet}
 
 <div class="flex h-full flex-col">
-  <div class="flex items-center justify-between px-4 pt-4 pb-2">
-    <h2 class="font-title text-base font-semibold">Notes</h2>
+  <div class="flex items-center justify-between px-5 pt-5 pb-2">
+    <h2 class="font-title text-lg font-semibold">Notes</h2>
     <div class="flex items-center gap-2">
       {#if status === 'offline' || pendingCount > 0}
         <span
-          class="flex items-center gap-1 text-[11px] text-warn"
+          class="flex items-center gap-1 text-xs text-warn"
           title="Modifications gardées localement, envoyées au retour de l’API"
         >
           <CloudOff size={12} />
@@ -114,8 +114,8 @@
     </div>
   </div>
 
-  <div class="px-4 pb-3">
-    <p class="mb-1.5 text-[11px] text-ink-faint">Nouvelle note sur…</p>
+  <div class="px-5 pb-3">
+    <p class="mb-1.5 text-xs text-ink-faint">Nouvelle note sur…</p>
     <div class="flex flex-wrap gap-1">
       {#each KINDS as kind (kind)}
         <button
@@ -123,7 +123,7 @@
           disabled={!contextIds[kind]}
           onclick={() => oncreate(kind)}
           title={contextIds[kind] ? undefined : 'Placez le curseur dans le texte'}
-          class="rounded border border-line px-2 py-1 text-xs text-ink-muted hover:border-accent hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line"
+          class="rounded border border-line px-2 py-1 text-[13px] text-ink-muted hover:border-accent hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line"
         >
           {TARGET_LABELS[kind]}
         </button>
@@ -131,7 +131,7 @@
     </div>
   </div>
 
-  <div class="flex items-center gap-3 border-b border-line px-4 pb-2 text-xs">
+  <div class="flex items-center gap-3 border-b border-line px-5 pb-2 text-[13px]">
     <button
       type="button"
       class={showAll ? 'text-ink-muted hover:text-ink' : 'text-ink'}
@@ -150,10 +150,10 @@
     </button>
   </div>
 
-  <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
+  <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
     {#each groups as group (group.kind)}
       <section aria-label={TARGET_LABELS[group.kind]}>
-        <h3 class="mb-2 text-[11px] tracking-wide text-ink-faint uppercase">
+        <h3 class="mb-2 text-xs tracking-wide text-ink-faint uppercase">
           {TARGET_LABELS[group.kind]}
         </h3>
         <div class="space-y-2">
@@ -163,7 +163,7 @@
     {/each}
 
     {#if visibleCount === 0}
-      <p class="text-xs text-ink-faint">
+      <p class="text-[13px] text-ink-faint">
         {showAll
           ? 'Aucune note pour cet essai.'
           : 'Aucune note ici. Placez le curseur dans le texte pour voir les notes de la phrase, du paragraphe et de la section.'}
@@ -172,8 +172,8 @@
 
     {#if orphans.length > 0}
       <section aria-label="Orphelines">
-        <h3 class="mb-1 text-[11px] tracking-wide text-ink-faint uppercase">Orphelines</h3>
-        <p class="mb-2 text-[11px] text-ink-faint">
+        <h3 class="mb-1 text-xs tracking-wide text-ink-faint uppercase">Orphelines</h3>
+        <p class="mb-2 text-xs text-ink-faint">
           Leur texte a été supprimé ; elles sont conservées.
         </p>
         <div class="space-y-2">

@@ -28,6 +28,7 @@ function asOutline(sections: SentenceOutlineSection[]): OutlineSection[] {
     paragraphs: s.paragraphs.map((p) => ({
       id: p.id,
       summary: '',
+      runs: [],
       empty: p.sentences.length === 0,
     })),
   }));

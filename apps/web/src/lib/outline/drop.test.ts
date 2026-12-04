@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { OutlineSection } from '../editor/outline.js';
 import { dropTarget } from './drop.js';
 
-const p = (id: string) => ({ id, summary: id, empty: false });
+const p = (id: string) => ({ id, summary: id, runs: [], empty: false });
 const outline: OutlineSection[] = [
   { id: 'S1', title: 'Un', paragraphs: [p('A'), p('B'), p('C')] },
   { id: 'S2', title: 'Deux', paragraphs: [p('D')] },

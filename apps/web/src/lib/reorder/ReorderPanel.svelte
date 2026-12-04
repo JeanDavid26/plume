@@ -5,6 +5,7 @@
   import type { HighlightTarget } from '../editor/plugins/highlight.js';
   import { UNTITLED } from '../format.js';
   import { halfOf } from '../outline/drop.js';
+  import { sectionColors, sectionColorVar } from '../outline/section-colors.js';
   import {
     reorderDropTarget,
     reorderStep,
@@ -82,19 +83,21 @@
   }
 
   const isDragged = (id: string) => dragging?.id === id;
+  // Même couleur de section que dans le plan et l'éditeur
+  const colors = $derived(sectionColors(sections.map((s) => s.id)));
 </script>
 
 <div class="flex h-full flex-col">
-  <div class="px-4 pt-4 pb-2">
-    <h2 class="font-title text-base font-semibold">Réorganisation</h2>
-    <p class="mt-1 text-[11px] text-ink-faint">
+  <div class="px-5 pt-5 pb-2">
+    <h2 class="font-title text-lg font-semibold">Réorganisation</h2>
+    <p class="mt-1 text-xs text-ink-faint">
       Glissez sections, paragraphes et phrases, ou Alt+↑/↓ sur une carte.
     </p>
   </div>
 
   <ol
     bind:this={list}
-    class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-6"
+    class="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-6"
     aria-label="Structure de l’essai"
   >
     {#each sections as section (section.id)}
@@ -133,13 +136,18 @@
           <span class="cursor-grab text-ink-faint" aria-hidden="true">
             <GripVertical size={13} />
           </span>
+          <span
+            class="size-2.5 shrink-0 rounded-full"
+            style:background={sectionColorVar(colors.get(section.id) ?? 0)}
+            aria-hidden="true"
+          ></span>
           <button
             type="button"
             data-card={section.id}
             onclick={() => onfocus({ kind: 'section', id: section.id })}
             onkeydown={(e) => onkeydown(e, { kind: 'section', id: section.id })}
             class={[
-              'min-w-0 flex-1 truncate text-left font-title text-[13px] font-medium',
+              'min-w-0 flex-1 truncate text-left font-title text-[15px] font-semibold',
               section.title ? 'text-ink' : 'text-ink-faint italic',
             ]}
             title="Section (Alt+↑/↓ pour déplacer)"
@@ -171,7 +179,7 @@
               ]}
             >
               <div
-                class="flex items-center gap-1 px-1 text-[10px] tracking-wide text-ink-faint uppercase"
+                class="flex items-center gap-1 px-1 text-[11px] tracking-wide text-ink-faint uppercase"
                 role="presentation"
                 onmouseenter={() => !dragging && onhover({ kind: 'paragraph', id: paragraph.id })}
                 onmouseleave={() => onhover(null)}
@@ -200,9 +208,9 @@
                 {/if}
               </div>
               {#if paragraph.sentences.length === 0}
-                <p class="px-2 py-1 text-xs text-ink-faint italic">Paragraphe vide</p>
+                <p class="px-2 py-1 text-[13px] text-ink-faint italic">Paragraphe vide</p>
               {:else}
-                <ol class="space-y-0.5">
+                <ol class="space-y-1">
                   {#each paragraph.sentences as sentence (sentence.id)}
                     <li
                       draggable="true"
@@ -230,7 +238,7 @@
                         data-card={sentence.id}
                         onclick={() => onfocus({ kind: 'sentence', id: sentence.id })}
                         onkeydown={(e) => onkeydown(e, { kind: 'sentence', id: sentence.id })}
-                        class="w-full cursor-grab px-2 py-1.5 text-left text-[13px] leading-relaxed text-ink-muted hover:text-ink"
+                        class="w-full cursor-grab px-2.5 py-2 pr-8 text-left text-sm leading-relaxed text-ink"
                         title="Phrase (Alt+↑/↓ pour déplacer)"
                       >
                         <span class="line-clamp-3">{sentence.text.trim()}</span>

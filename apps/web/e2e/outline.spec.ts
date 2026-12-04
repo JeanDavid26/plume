@@ -43,7 +43,18 @@ test('Outline : glisser un paragraphe vers une autre section met à jour le docu
   const id = await seedEssay(request);
   await page.goto(`/essays/${id}`);
   const plan = page.getByRole('list', { name: 'Plan de l’essai' });
+  // Sections repliées par défaut : rien dans l'éditeur n'est marqué comme détaillé
+  await expect(plan.getByText('Paragraphe B.')).toHaveCount(0);
+  await expect(page.locator('.essay-prose .is-outline-open')).toHaveCount(0);
+
+  // Une section dépliée est marquée d'un filet dans l'éditeur
+  await plan.getByRole('button', { name: 'Déplier la section' }).first().click();
+  await expect(page.locator('.essay-prose .is-outline-open h2')).toHaveText('Première partie');
+  // Une section ouverte : le bouton du haut replie tout ; on déplie la seconde à la main
+  await expect(page.getByRole('button', { name: 'Tout replier' })).toBeVisible();
+  await plan.getByRole('button', { name: 'Déplier la section' }).click();
   await expect(plan.getByText('Paragraphe B.')).toBeVisible();
+  await expect(page.locator('.essay-prose .is-outline-open')).toHaveCount(2);
 
   // Survol : le paragraphe correspondant est mis en évidence dans l'éditeur
   await plan.getByText('Paragraphe B.').hover();

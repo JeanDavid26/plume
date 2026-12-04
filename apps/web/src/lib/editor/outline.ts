@@ -1,10 +1,14 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
+import type { Run } from '@plume/shared';
+import { paragraphRuns } from './doc-utils.js';
 import { NODE } from './schema.js';
 
 export interface OutlineParagraph {
   id: string;
-  /** Première phrase du paragraphe (ou tout son texte s'il n'y en a qu'une). */
+  /** Texte du paragraphe (le panneau le tronque à quelques lignes). */
   summary: string;
+  /** Même texte avec sa mise en forme (gras, italique, souligné). */
+  runs: Run[];
   empty: boolean;
 }
 
@@ -12,18 +16,6 @@ export interface OutlineSection {
   id: string;
   title: string;
   paragraphs: OutlineParagraph[];
-}
-
-/** Première phrase d'un paragraphe, d'après ses marks `sentence`. */
-function firstSentence(paragraph: PMNode): string {
-  let id: string | null | undefined;
-  let text = '';
-  paragraph.forEach((child) => {
-    const sid = child.marks.find((m) => m.type.name === 'sentence')?.attrs.id as string | undefined;
-    if (id === undefined) id = sid ?? null;
-    if ((sid ?? null) === id) text += child.text ?? '';
-  });
-  return text.trim() || paragraph.textContent.trim();
 }
 
 /** Plan de l'essai : sections et résumé de chaque paragraphe. */
@@ -37,7 +29,8 @@ export function outlineOf(doc: PMNode): OutlineSection[] {
       } else {
         out.paragraphs.push({
           id: String(child.attrs.id),
-          summary: firstSentence(child),
+          summary: child.textContent.trim(),
+          runs: paragraphRuns(child),
           empty: child.content.size === 0,
         });
       }

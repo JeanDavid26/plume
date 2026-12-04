@@ -38,9 +38,12 @@ Internet → nginx de l'hôte (443, certbot)
    sudo nginx -t && sudo systemctl reload nginx
    sudo certbot --nginx -d plume.easyinventory.fr
    ```
-6. **Secrets du dépôt GitHub** (Settings → Secrets and variables → Actions) : `VPS_HOST`,
+6. **Activer le déploiement** : variable de dépôt `DEPLOY_ENABLED` = `true` (Settings →
+   Secrets and variables → Actions → Variables). Sans elle, le workflow teste et publie les
+   images mais ne touche pas au VPS.
+7. **Secrets du dépôt GitHub** (Settings → Secrets and variables → Actions) : `VPS_HOST`,
    `VPS_USER` (`deploy`), `VPS_SSH_KEY`, et `VPS_PORT` si SSH n'écoute pas sur 22.
-7. **Sauvegardes** : `crontab -e` (utilisateur `deploy`) :
+8. **Sauvegardes** : `crontab -e` (utilisateur `deploy`) :
    ```
    15 3 * * * ~/plume/backup.sh >> ~/plume/backups/backup.log 2>&1
    ```

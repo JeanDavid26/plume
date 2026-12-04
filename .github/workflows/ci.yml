@@ -72,6 +72,8 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 
   deploy:
+    # Activé une fois le VPS prêt : variable de dépôt DEPLOY_ENABLED=true
+    if: vars.DEPLOY_ENABLED == 'true'
     needs: images
     runs-on: ubuntu-latest
     timeout-minutes: 10

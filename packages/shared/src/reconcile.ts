@@ -1,4 +1,4 @@
-import { segmentSentences, type TextSegment } from './segment.js';
+import { segmentSentences, splitSegments, type TextSegment } from './segment.js';
 import { textSimilarity } from './similarity.js';
 
 /** Morceau de texte du paragraphe tel qu'il est dans l'éditeur, avec l'ID de phrase qu'il porte. */
@@ -40,6 +40,37 @@ export interface ReconcileResult {
   released: KnownSentence[];
 }
 
+/** Fin de phrase : ponctuation finale (et fermants éventuels) suivie d'espaces. */
+const SENTENCE_END = /[.!?…][»”’"')\]]*[\s\u00a0\u202f]+$/u;
+
+/**
+ * Frontières entre deux phrases déjà posées à garder telles quelles : la première se termine
+ * par une ponctuation finale suivie d'une espace. Intl.Segmenter ne coupe pas devant une
+ * minuscule (« dort. il court ») ; sans cela, une variante choisie, ou une phrase déplacée,
+ * qui commence par une minuscule fusionnerait avec la phrase précédente.
+ */
+function keptBreaks(chunks: readonly IdChunk[]): number[] {
+  const cuts: number[] = [];
+  let pos = 0;
+  let before = '';
+  let previousId: string | null = null;
+  for (const chunk of chunks) {
+    if (
+      previousId &&
+      chunk.sentenceId &&
+      chunk.sentenceId !== previousId &&
+      SENTENCE_END.test(before) &&
+      /^\S/u.test(chunk.text)
+    ) {
+      cuts.push(pos);
+    }
+    before = chunk.sentenceId === previousId ? before + chunk.text : chunk.text;
+    previousId = chunk.sentenceId;
+    pos += chunk.text.length;
+  }
+  return cuts;
+}
+
 const SIMILARITY_WEIGHT = 0.7;
 const OVERLAP_WEIGHT = 0.3;
 
@@ -67,7 +98,7 @@ export function reconcileSentenceIds(input: ReconcileInput): ReconcileResult {
   } = input;
 
   const text = chunks.map((c) => c.text).join('');
-  const segments = segmentSentences(text, locale);
+  const segments = splitSegments(segmentSentences(text, locale), keptBreaks(chunks));
 
   // Intervalles portés par chaque ID, et texte courant de chaque ID (repli si inconnu)
   const spans: { id: string; from: number; to: number }[] = [];

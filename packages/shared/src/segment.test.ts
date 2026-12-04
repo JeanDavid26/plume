@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { segmentSentences } from './segment.js';
+import { splitSegments, segmentSentences } from './segment.js';
 
 const texts = (t: string) => segmentSentences(t, 'fr').map((s) => s.text);
 
@@ -60,5 +60,15 @@ describe('segmentSentences', () => {
       expect(t.slice(s.from, s.to)).toBe(s.text);
       if (i > 0) expect(s.from).toBe(segs[i - 1]!.to);
     });
+  });
+});
+
+describe('splitSegments', () => {
+  it('coupe aux bornes intérieures et redonne le texte', () => {
+    const text = 'Le chat dort. il court.';
+    const out = splitSegments(segmentSentences(text, 'fr'), [14, 0, 23, 99]);
+    expect(out.map((s) => s.text)).toEqual(['Le chat dort. ', 'il court.']);
+    expect(out.map((s) => s.text).join('')).toBe(text);
+    expect(out[1]).toMatchObject({ from: 14, to: 23 });
   });
 });

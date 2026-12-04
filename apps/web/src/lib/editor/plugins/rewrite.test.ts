@@ -107,3 +107,16 @@ describe('plugin de réécriture', () => {
     expect(paragraphsOf(t.state.doc)[0]!.node.textContent).toBe('Le chat dort. Le chien court.');
   });
 });
+
+describe('variante choisie qui commence par une minuscule', () => {
+  it('reste une phrase à part, même après une frappe dans le paragraphe', () => {
+    const { t } = setup();
+    t.apply(replaceSentence(t.state, 'st_bbbbbbbb0001', [{ text: 'il court vite.', marks: [] }])!);
+    t.segment();
+    t.cursorAt('dort').type(' bien').segment();
+    expect(chunksOf(paragraphsOf(t.state.doc)[0]!.node)).toEqual([
+      { sentenceId: 'st_aaaaaaaa0001', text: 'Le chat dort bien. ' },
+      { sentenceId: 'st_bbbbbbbb0001', text: 'il court vite.' },
+    ]);
+  });
+});

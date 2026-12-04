@@ -76,3 +76,25 @@ export function segmentSentences(text: string, locale?: string): TextSegment[] {
   if (out.length === 0 && text.length > 0) out.push({ from: 0, to: text.length, text });
   return out;
 }
+
+/**
+ * Coupe les segments aux positions données (bornes strictement intérieures à un segment ;
+ * les autres sont ignorées). La concaténation redonne toujours le texte.
+ */
+export function splitSegments(
+  segments: readonly TextSegment[],
+  cuts: readonly number[],
+): TextSegment[] {
+  const sorted = [...new Set(cuts)].sort((a, b) => a - b);
+  const out: TextSegment[] = [];
+  for (const seg of segments) {
+    let from = seg.from;
+    for (const cut of sorted) {
+      if (cut <= from || cut >= seg.to) continue;
+      out.push({ from, to: cut, text: seg.text.slice(from - seg.from, cut - seg.from) });
+      from = cut;
+    }
+    out.push({ from, to: seg.to, text: seg.text.slice(from - seg.from) });
+  }
+  return out;
+}

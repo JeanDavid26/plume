@@ -26,6 +26,30 @@ describe('reconcileSentenceIds', () => {
     expect(r.released).toEqual([]);
   });
 
+  it('garde une frontière posée après un point, même devant une minuscule', () => {
+    // Variante choisie ou phrase déplacée qui commence par une minuscule
+    const r = run([c('st_aaaa0001', 'Le chat dort. '), c('st_bbbb0001', 'il court vite.')]);
+    expect(pairs(r)).toEqual([
+      ['st_aaaa0001', 'Le chat dort. '],
+      ['st_bbbb0001', 'il court vite.'],
+    ]);
+    // Idem après « ! », « ? », « … » ou un guillemet fermant
+    const r2 = run([c('st_aaaa0001', '« Il dort ! » '), c('st_bbbb0001', 'puis il part.')]);
+    expect(r2.sentences.map((s) => s.id)).toEqual(['st_aaaa0001', 'st_bbbb0001']);
+  });
+
+  it('ne garde pas une frontière sans ponctuation finale (point supprimé : fusion)', () => {
+    const r = run([c('st_aaaa0001', 'Le chat dort '), c('st_bbbb0001', 'il court vite.')]);
+    // La plus longue garde son ID (comme pour toute suppression de point)
+    expect(pairs(r)).toEqual([['st_bbbb0001', 'Le chat dort il court vite.']]);
+  });
+
+  it('du texte tapé dans une seule phrase suit toujours Intl.Segmenter', () => {
+    // « etc. et » dans une même phrase : pas de coupure inventée
+    const r = run([c('st_aaaa0001', 'Des chats, des chiens, etc. et des souris.')]);
+    expect(pairs(r)).toEqual([['st_aaaa0001', 'Des chats, des chiens, etc. et des souris.']]);
+  });
+
   it('garde l’ID quand on tape au milieu d’une phrase', () => {
     const previousText = new Map([['st_aaaa0001', 'Le chat dort. ']]);
     const r = run([c('st_aaaa0001', 'Le gros chat dort. ')], { previousText });

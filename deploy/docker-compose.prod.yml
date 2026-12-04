@@ -1,0 +1,71 @@
+# Plume en production (VPS). Les images sont construites par GitHub Actions et publiées sur
+# GHCR ; ce fichier est copié dans ~/plume par le déploiement. Secrets : ~/plume/.env
+# (voir env.production.example). Rien n'est exposé sur Internet : le nginx de l'hôte relaie
+# vers 127.0.0.1:3110 (front) et 127.0.0.1:3111 (API).
+name: plume
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  mongo:
+    image: mongo:8.0
+    # Replica set à un nœud (transactions) ; cache limité : le VPS est partagé (2 Go)
+    command: ['--replSet', 'rs0', '--bind_ip_all', '--wiredTigerCacheSizeGB', '0.25']
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+    mem_limit: 512m
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    image: ${PLUME_REGISTRY:-ghcr.io/jeandavid26}/plume-api:${PLUME_TAG:-latest}
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/plume?replicaSet=rs0
+      API_PORT: '3000'
+      # Relecture par Claude Code sur le serveur : coupée, chacun branche son Claude (Accès Claude)
+      PLUME_SERVER_REVIEW: '0'
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:3111:3000'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 384m
+    restart: unless-stopped
+    logging: *logging
+
+  web:
+    image: ${PLUME_REGISTRY:-ghcr.io/jeandavid26}/plume-web:${PLUME_TAG:-latest}
+    environment:
+      ORIGIN: ${PLUME_PUBLIC_URL}
+    depends_on:
+      - api
+    ports:
+      - '127.0.0.1:3110:3000'
+    mem_limit: 128m
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  mongo-data:

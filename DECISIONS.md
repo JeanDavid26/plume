@@ -254,3 +254,13 @@ Validés : bouton dans Plume qui lance Claude Code (abonnement, pas l'API au tok
 - **Barre de droite de l'essai** : en plus de Notes et Indices, « Afficher les phrases », Carnet d'erreurs et Guide (liens vers leurs pages), retirés de l'en-tête. L'en-tête ne garde que l'enregistrement, l'export et « Relire ».
 - **Plus de contrôle d'étape dans l'essai** (« Cadrage / Étape suivante » retiré de l'en-tête) : l'étape se change depuis la colonne « Étape » de la liste des essais.
 - **Supprimer un paragraphe vide** : bouton corbeille (au survol) dans le Plan et en Réorganisation, et Retour arrière dans un paragraphe vide en tête de section (avant, le curseur remontait seulement dans le titre). Jamais le seul paragraphe d'une section (le schéma en exige un). Annulable.
+
+## Déploiement
+
+- **Images construites par GitHub Actions, pas sur le VPS** (2 Go de RAM, partagé avec easy-inventory) : `plume-api` et `plume-web` sur GHCR, taguées par commit et `latest` ; le VPS ne fait que `pull` et `up -d --wait`. Revenir en arrière = relancer avec un autre `PLUME_TAG`.
+- **Front servi par le build adapter-node seul** (autonome, sans `node_modules`) ; API avec `pnpm deploy --prod` (dépendances de production et `@plume/shared` compilé).
+- **Derrière le nginx existant de l'hôte** plutôt qu'un Caddy en plus (deux serveurs ne partagent pas 80/443) : conteneurs liés à `127.0.0.1` (3110 front, 3111 API), MongoDB sans port publié, certificat par certbot.
+- **Mémoire bornée** : MongoDB 512 Mo (cache WiredTiger 256 Mo), API 384 Mo, front 128 Mo (environ 220 Mo mesurés au repos).
+- **Secrets** : `~/plume/.env` rempli à la main sur le serveur (identifiants OAuth), jamais dans le dépôt ni réécrit par le workflow ; GitHub ne garde que l'accès SSH. Le VPS télécharge les images avec le jeton éphémère du job, retiré juste après.
+- **Relecture côté serveur coupée** (`PLUME_SERVER_REVIEW=0`) : chacun relit avec son propre Claude.
+- **Sauvegarde** : `mongodump` quotidien (cron), 14 jours gardés, écrit dans un fichier temporaire pour ne jamais laisser d'archive tronquée.

@@ -1,0 +1,14 @@
+# Contexte de build des images (racine du monorepo) : sources seulement
+**/node_modules
+**/dist
+**/build
+**/.svelte-kit
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+apps/web/e2e/.auth
+.git
+.env
+.env.*
+!.env.example
+docs

@@ -34,6 +34,10 @@ Autres scripts racine :
 
 Variables d'environnement : voir `.env.example` (à copier en `.env`). Pour te connecter, il faut au moins un fournisseur configuré (section suivante).
 
+## Déploiement
+
+Images Docker (`apps/api/Dockerfile`, `apps/web/Dockerfile`) construites et publiées sur GHCR par GitHub Actions (`.github/workflows/ci.yml`, après les tests), puis déployées sur le VPS derrière le nginx de l'hôte. Marche à suivre : [deploy/README.md](deploy/README.md).
+
 ## Connexion (GitHub, Google)
 
 Plume ne gère pas de mots de passe : on se connecte avec un compte GitHub ou Google. Le premier compte qui se connecte récupère les essais, notes, indices et le carnet créés avant l'ajout des comptes. Les comptes suivants commencent vides, et chaque compte ne voit que ses données.

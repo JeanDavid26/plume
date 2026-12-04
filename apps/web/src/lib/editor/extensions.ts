@@ -2,6 +2,7 @@ import { Extension, type AnyExtension } from '@tiptap/core';
 import { Placeholder, UndoRedo } from '@tiptap/extensions';
 import type { IdGenerator } from '@plume/shared';
 import { backspaceAtBlockStart, enterInTitle, splitSectionAfterParagraph } from './commands.js';
+import { blockHandlesPlugin } from './plugins/block-handles.js';
 import { blockIdsPlugin } from './plugins/block-ids.js';
 import { highlightPlugin } from './plugins/highlight.js';
 import { openSectionsPlugin } from './plugins/open-sections.js';
@@ -36,6 +37,7 @@ function plumeBehaviour(newId: IdGenerator, locale: string) {
         openSectionsPlugin(),
         hintsPlugin(),
         rewritePlugin(),
+        blockHandlesPlugin(newId),
       ];
     },
   });

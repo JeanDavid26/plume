@@ -84,3 +84,41 @@ test('Outline : glisser un paragraphe vers une autre section met à jour le docu
   await page.keyboard.press('Alt+ArrowUp');
   await expect(page.locator('.essay-prose h2')).toHaveText(['Seconde partie', 'Première partie']);
 });
+
+test('Poignées dans l’éditeur : « + » ajoute un paragraphe, « ⠿ » le déplace', async ({
+  page,
+  request,
+}) => {
+  const id = await seedEssay(request);
+  await page.goto(`/essays/${id}`);
+  const editor = page.locator('.essay-prose');
+  const sections = editor.locator('section');
+
+  // « + » au survol de A : un paragraphe vide juste après, prêt à écrire
+  await editor.getByText('Paragraphe A.').hover();
+  await page.getByRole('button', { name: 'Ajouter un paragraphe', exact: true }).click();
+  await page.keyboard.type('Paragraphe nouveau.');
+  await expect(sections.nth(0).locator('p')).toHaveText([
+    'Paragraphe A.',
+    'Paragraphe nouveau.',
+    'Paragraphe B.',
+  ]);
+
+  // « ⠿ » de B, glissé sous C : B passe en fin de seconde partie
+  await editor.getByText('Paragraphe B.').hover();
+  const grip = page.getByRole('button', { name: 'Glisser pour déplacer le paragraphe' });
+  const from = (await grip.boundingBox())!;
+  const to = (await editor.getByText('Paragraphe C.').boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 20, to.y + to.height + 6, { steps: 8 });
+  await expect(page.locator('.block-drop-indicator')).toBeVisible();
+  await page.mouse.up();
+  await expect(sections.nth(1).locator('p')).toHaveText(['Paragraphe C.', 'Paragraphe B.']);
+
+  await expect(page.getByRole('status')).toHaveAttribute('data-status', 'saved', {
+    timeout: 10_000,
+  });
+  const saved = await structure(request, id);
+  expect(saved[1]).toEqual(['Seconde partie', 'pg_e2epara00003', 'pg_e2epara00002']);
+});

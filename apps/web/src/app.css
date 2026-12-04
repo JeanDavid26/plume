@@ -160,6 +160,40 @@ body {
   box-shadow: 0 0 0 6px var(--color-accent-soft);
 }
 
+/* ---------- Poignées des blocs (« + » et « ⠿ » au survol, à gauche) ---------- */
+
+.essay-editor {
+  position: relative;
+}
+.block-handles {
+  @apply absolute -left-12 flex items-center gap-0.5;
+}
+.block-handles[hidden],
+.block-drop-indicator[hidden] {
+  display: none;
+}
+.block-handle {
+  @apply grid size-6 place-items-center rounded text-ink-faint hover:bg-surface-hover hover:text-ink;
+}
+.block-handle-grip {
+  cursor: grab;
+}
+.block-drop-indicator {
+  @apply pointer-events-none absolute right-0 -left-3 h-0.5 rounded-full bg-accent;
+}
+body.is-dragging-block,
+body.is-dragging-block * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.essay-prose .is-dragged-block {
+  @apply opacity-40;
+}
+/* Écriture sans distraction : pas de poignées */
+.produce .block-handles {
+  display: none;
+}
+
 /* Section dépliée dans le plan : filet vertical à gauche de chaque bloc (sans décaler le texte) */
 .essay-prose .is-outline-open > * {
   position: relative;

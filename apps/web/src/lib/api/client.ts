@@ -61,6 +61,10 @@ export const ProvidersResponse = z.object({
 });
 export type ProvidersResponse = z.infer<typeof ProvidersResponse>;
 
+/** Fonctions disponibles sur cette instance. */
+export const Features = z.object({ serverReview: z.boolean() });
+export type Features = z.infer<typeof Features>;
+
 async function request<S extends z.ZodType>(
   fetchFn: Fetch,
   method: string,
@@ -137,6 +141,7 @@ export function createApi(fetchFn: Fetch = fetch) {
     startReview: (essayId: string, sectionId: string) =>
       request(fetchFn, 'POST', `/essays/${essayId}/reviews`, Review, { sectionId }),
     getReview: (id: string) => request(fetchFn, 'GET', `/reviews/${id}`, Review),
+    getFeatures: () => request(fetchFn, 'GET', '/features', Features),
   };
 }
 

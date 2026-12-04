@@ -374,6 +374,13 @@
   // svelte-ignore state_referenced_locally
   const hints = new EssayHints(essayId, createApi());
   void hints.load();
+  // Bouton « Relire » (Claude Code sur le serveur) : masqué tant que l'API ne l'a pas confirmé,
+  // et si l'instance l'a coupé (chacun branche alors son Claude depuis « Accès Claude »)
+  let serverReview = $state(false);
+  void createApi()
+    .getFeatures()
+    .then((features) => (serverReview = features.serverReview))
+    .catch(() => undefined);
   let activeHintId = $state<string | null>(null);
 
   /** Indices ouverts dans l'ordre du texte. */
@@ -689,19 +696,21 @@
         >
           <Highlighter size={14} /> Phrases
         </button>
-        <button
-          type="button"
-          onclick={reviewSection}
-          disabled={hints.reviewing || !context.sectionId}
-          title="Relire la section sous le curseur avec Claude Code (indices, sans réécriture)"
-          class="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-50 disabled:hover:bg-transparent"
-        >
-          {#if hints.reviewing}
-            <LoaderCircle size={14} class="animate-spin" /> Relecture…
-          {:else}
-            <Sparkles size={14} /> Relire
-          {/if}
-        </button>
+        {#if serverReview}
+          <button
+            type="button"
+            onclick={reviewSection}
+            disabled={hints.reviewing || !context.sectionId}
+            title="Relire la section sous le curseur avec Claude Code (indices, sans réécriture)"
+            class="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-50 disabled:hover:bg-transparent"
+          >
+            {#if hints.reviewing}
+              <LoaderCircle size={14} class="animate-spin" /> Relecture…
+            {:else}
+              <Sparkles size={14} /> Relire
+            {/if}
+          </button>
+        {/if}
       {/snippet}
     </AppHeader>
   {/if}
@@ -831,6 +840,7 @@
           error={hints.error}
           {sectionLabel}
           onreview={reviewSection}
+          {serverReview}
           onreveal={(id) => hints.reveal(id)}
           onfixed={(id) => hints.setStatus(id, 'fixed')}
           ondismiss={(id) => hints.setStatus(id, 'dismissed')}

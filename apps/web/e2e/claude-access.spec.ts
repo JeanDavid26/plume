@@ -80,3 +80,24 @@ test('Accès Claude : créer un jeton, s’en servir depuis un Claude externe, l
   await expect(page.getByText('Aucun jeton pour l’instant.')).toBeVisible();
   expect((await mcp({ method: 'tools/list' })).status()).toBe(401);
 });
+
+test('Relecture côté serveur coupée : pas de bouton « Relire », renvoi vers Accès Claude', async ({
+  page,
+  request,
+}) => {
+  const essay = await (
+    await request.post('/api/essays', { data: { title: 'Sans Relire' } })
+  ).json();
+  // Instance configurée avec PLUME_SERVER_REVIEW=0 (simulée ici)
+  await page.route(
+    (url) => url.pathname === '/api/features',
+    (route) => route.fulfill({ json: { serverReview: false } }),
+  );
+  await page.goto(`/essays/${essay.id}`);
+  await page.getByRole('button', { name: 'Indices' }).click();
+  const panel = page.getByRole('complementary', { name: 'Indices' });
+  await expect(panel).toContainText('demande-la à ton Claude Code');
+  await expect(page.getByRole('button', { name: /Relire/ })).toHaveCount(0);
+  await panel.getByRole('link', { name: 'Accès Claude' }).click();
+  await expect(page).toHaveURL(/\/acces-claude$/);
+});

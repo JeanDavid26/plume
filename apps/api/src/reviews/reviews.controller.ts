@@ -19,6 +19,12 @@ export class ReviewsController {
     return this.reviews.start(user.id, essayId, body.sectionId);
   }
 
+  /** Fonctions disponibles sur cette instance (le front masque « Relire » si elle est coupée). */
+  @Get('features')
+  features(): { serverReview: boolean } {
+    return { serverReview: this.reviews.enabled };
+  }
+
   @Get('reviews/:id')
   get(
     @AuthUser() user: User,

@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { Essay, HintView, Review } from '@plume/shared';
 import { createTestApp, type TestAgent, type TestApp } from '../testing/test-app';
+import { SERVER_REVIEW_ENABLED } from './reviews.service';
 
 jest.setTimeout(120_000);
 
@@ -112,5 +113,32 @@ describe('reviews', () => {
       .post(`/api/essays/${essay.id}/reviews`)
       .send({ sectionId: 'sc_inconnue0001' })
       .expect(404);
+  });
+});
+
+describe('relecture côté serveur désactivée (PLUME_SERVER_REVIEW=0)', () => {
+  let off: TestApp;
+  beforeAll(async () => {
+    off = await createTestApp({
+      override: (b) => b.overrideProvider(SERVER_REVIEW_ENABLED).useValue(false),
+    });
+  });
+  afterAll(() => off.close());
+
+  it('le front le sait, et le bouton « Relire » est refusé', async () => {
+    const { agent } = await off.login('Ada');
+    expect((await agent.get('/api/features').expect(200)).body).toEqual({ serverReview: false });
+    const essay = Essay.parse((await agent.post('/api/essays').send({})).body);
+    const refused = await agent
+      .post(`/api/essays/${essay.id}/reviews`)
+      .send({ sectionId: essay.sections[0]!.id })
+      .expect(403);
+    expect(refused.body.message).toContain('Accès Claude');
+  });
+});
+
+describe('fonctions de l’instance', () => {
+  it('relecture côté serveur active par défaut', async () => {
+    expect((await http().get('/api/features').expect(200)).body).toEqual({ serverReview: true });
   });
 });

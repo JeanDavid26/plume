@@ -9,6 +9,7 @@
     Sparkles,
     X,
   } from '@lucide/svelte';
+  import { resolve } from '$app/paths';
   import { MISTAKE_CATEGORIES, type HintView } from '@plume/shared';
 
   let {
@@ -17,6 +18,7 @@
     error,
     sectionLabel,
     onreview,
+    serverReview = true,
     onreveal,
     onfixed,
     ondismiss,
@@ -34,6 +36,8 @@
     /** Section sous le curseur (null : curseur hors du texte). */
     sectionLabel: string | null;
     onreview: () => void;
+    /** Bouton « Relire » disponible (relecture côté serveur) ; sinon, renvoi vers Accès Claude. */
+    serverReview?: boolean;
     onreveal: (id: string) => void;
     onfixed: (id: string) => void;
     ondismiss: (id: string) => void;
@@ -76,28 +80,39 @@
   </div>
 
   <div class="border-b border-line px-4 pb-3">
-    <button
-      type="button"
-      onclick={onreview}
-      disabled={reviewing || !sectionLabel}
-      title={sectionLabel ? undefined : 'Placez le curseur dans la section à relire'}
-      class="flex w-full items-center justify-center gap-1.5 rounded-md border border-accent/50 bg-accent-soft px-3 py-1.5 text-sm text-accent hover:bg-accent-soft/70 disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {#if reviewing}
-        <LoaderCircle size={14} class="animate-spin" /> Relecture en cours…
-      {:else}
-        <Sparkles size={14} /> Relire la section
-      {/if}
-    </button>
-    <p class="mt-1.5 truncate text-[11px] text-ink-faint">
-      {#if reviewing}
-        Claude Code relit (ton abonnement), sans réécrire ton texte.
-      {:else if sectionLabel}
-        Section : {sectionLabel}
-      {:else}
-        Placez le curseur dans une section.
-      {/if}
-    </p>
+    {#if serverReview}
+      <button
+        type="button"
+        onclick={onreview}
+        disabled={reviewing || !sectionLabel}
+        title={sectionLabel ? undefined : 'Placez le curseur dans la section à relire'}
+        class="flex w-full items-center justify-center gap-1.5 rounded-md border border-accent/50 bg-accent-soft px-3 py-1.5 text-sm text-accent hover:bg-accent-soft/70 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {#if reviewing}
+          <LoaderCircle size={14} class="animate-spin" /> Relecture en cours…
+        {:else}
+          <Sparkles size={14} /> Relire la section
+        {/if}
+      </button>
+      <p class="mt-1.5 truncate text-[11px] text-ink-faint">
+        {#if reviewing}
+          Claude Code relit (ton abonnement), sans réécrire ton texte.
+        {:else if sectionLabel}
+          Section : {sectionLabel}
+        {:else}
+          Placez le curseur dans une section.
+        {/if}
+      </p>
+    {:else}
+      <p class="text-xs leading-relaxed text-ink-muted">
+        Pour une relecture, demande-la à ton Claude Code branché sur Plume (<a
+          href={resolve('/acces-claude')}
+          class="text-accent hover:text-accent-hover"
+        >
+          Accès Claude
+        </a>). Ses indices arrivent ici ; « Actualiser » les recharge.
+      </p>
+    {/if}
   </div>
 
   <div class="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-4">

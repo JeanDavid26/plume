@@ -10,6 +10,7 @@ import { ReviewsController } from './reviews.controller';
 import {
   REVIEW_RUNNER,
   REVIEW_TIMEOUT_MS,
+  SERVER_REVIEW_ENABLED,
   ReviewsService,
   type ReviewRunner,
 } from './reviews.service';
@@ -37,6 +38,7 @@ const claudeRunner: ReviewRunner = ({ stage, apiToken }) => {
     ReviewsService,
     { provide: REVIEW_RUNNER, useValue: claudeRunner },
     { provide: REVIEW_TIMEOUT_MS, useFactory: () => loadConfig().review.timeoutMs },
+    { provide: SERVER_REVIEW_ENABLED, useFactory: () => loadConfig().review.enabled },
   ],
 })
 export class ReviewsModule {}

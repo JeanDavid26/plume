@@ -27,6 +27,12 @@ function oauthClient(id: string | undefined, secret: string | undefined): OAuthC
 
 /** Relecture par Claude Code (`claude -p`), avec le compte connecté sur la machine. */
 export interface ReviewConfig {
+  /**
+   * Bouton « Relire » : Claude Code lancé sur cette machine, avec le compte qui y est
+   * connecté. À couper en production (PLUME_SERVER_REVIEW=0) : chacun branche alors son
+   * propre Claude par un jeton personnel.
+   */
+  enabled: boolean;
   /** Exécutable de Claude Code. */
   claudeBin: string;
   /** Modèle des relectures : économe en quota par défaut. */
@@ -42,6 +48,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     mongoUri:
       env.MONGO_URI ?? 'mongodb://localhost:27017/plume?replicaSet=rs0&directConnection=true',
     review: {
+      enabled: env.PLUME_SERVER_REVIEW !== '0',
       claudeBin: env.PLUME_CLAUDE_BIN ?? 'claude',
       model: env.PLUME_REVIEW_MODEL ?? 'sonnet',
       timeoutMs: Number(env.PLUME_REVIEW_TIMEOUT_MS ?? 180_000),

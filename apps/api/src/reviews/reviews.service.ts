@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -25,6 +26,8 @@ export type ReviewRunner = (job: {
 export const REVIEW_RUNNER = Symbol('REVIEW_RUNNER');
 /** Durée maximale d'une relecture (le jeton expire un peu après). */
 export const REVIEW_TIMEOUT_MS = Symbol('REVIEW_TIMEOUT_MS');
+/** Relecture côté serveur (bouton « Relire ») activée ? */
+export const SERVER_REVIEW_ENABLED = Symbol('SERVER_REVIEW_ENABLED');
 
 /**
  * Relectures en cours ou récentes, gardées en mémoire : c'est un suivi de tâche, pas une
@@ -41,9 +44,15 @@ export class ReviewsService {
     private readonly tokens: ReviewTokens,
     @Inject(REVIEW_RUNNER) private readonly runner: ReviewRunner,
     @Inject(REVIEW_TIMEOUT_MS) private readonly timeoutMs: number,
+    @Inject(SERVER_REVIEW_ENABLED) readonly enabled: boolean,
   ) {}
 
   async start(ownerId: string, essayId: string, sectionId: string): Promise<Review> {
+    if (!this.enabled) {
+      throw new ForbiddenException(
+        'Relecture côté serveur désactivée : branche ton Claude Code depuis « Accès Claude ».',
+      );
+    }
     const doc = await this.essayModel.findOne({ _id: essayId, ownerId }).lean();
     if (!doc) throw new NotFoundException(`Essai ${essayId} introuvable`);
     const essay = essayFromDoc(doc);

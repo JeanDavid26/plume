@@ -47,7 +47,7 @@ test('Save for later : une phrase puis un paragraphe partent dans les notes', as
   await expect(editor.locator('p').first()).toHaveText('Un. Trois.');
   const toast = page.locator('[data-toast]');
   await expect(toast).toContainText('Phrase mise de côté dans les notes');
-  await toast.getByRole('button', { name: 'Afficher' }).click();
+  await toast.getByRole('button', { name: 'Afficher', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Notes' });
   await expect(panel).toContainText('Deux.');
   await expect(panel).toContainText('Mis de côté depuis une phrase');

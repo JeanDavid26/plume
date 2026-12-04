@@ -66,7 +66,7 @@ test('Carnet : Ctrl+Alt+E ajoute la phrase sous le curseur depuis un essai', asy
   await dialog.getByRole('combobox', { name: 'Catégorie' }).selectOption('negation');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
 
-  await page.getByRole('button', { name: 'Afficher' }).click();
+  await page.getByRole('button', { name: 'Afficher', exact: true }).click();
   await expect(page).toHaveURL(/\/carnet$/);
   await expect(page.getByRole('listitem').filter({ hasText: 'Je sais pas.' })).toContainText(
     'Négation',

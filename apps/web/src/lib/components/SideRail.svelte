@@ -3,20 +3,32 @@
 </script>
 
 <script lang="ts">
-  import { Lightbulb, StickyNote } from '@lucide/svelte';
+  import { resolve } from '$app/paths';
+  import { Compass, Highlighter, Lightbulb, NotebookPen, StickyNote } from '@lucide/svelte';
 
   let {
     open,
     notesCount,
     hintsCount,
     ontoggle,
+    showSentences,
+    ontogglesentences,
   }: {
     /** Panneau de droite ouvert (null : aucun). */
     open: SidePanel | null;
     notesCount: number;
     hintsCount: number;
     ontoggle: (panel: SidePanel) => void;
+    /** Phrases détectées colorées dans le texte. */
+    showSentences: boolean;
+    ontogglesentences: () => void;
   } = $props();
+
+  const links = [
+    { href: resolve('/carnet'), label: 'Carnet d’erreurs', icon: NotebookPen },
+    { href: resolve('/guide'), label: 'Guide d’écriture', icon: Compass },
+  ];
+  const idle = 'border-transparent text-ink-muted hover:bg-surface-hover hover:text-ink';
 
   const buttons = $derived([
     {
@@ -63,5 +75,31 @@
         </span>
       {/if}
     </button>
+  {/each}
+
+  <span class="my-1.5 h-px w-6 bg-line" aria-hidden="true"></span>
+
+  <button
+    type="button"
+    aria-label="Afficher les phrases"
+    aria-pressed={showSentences}
+    title="Afficher les phrases détectées"
+    onclick={ontogglesentences}
+    class={[
+      'grid size-8 place-items-center rounded-md border transition-colors',
+      showSentences ? 'border-accent/50 bg-accent-soft text-accent' : idle,
+    ]}
+  >
+    <Highlighter size={17} />
+  </button>
+  {#each links as link (link.href)}
+    <a
+      href={link.href}
+      aria-label={link.label}
+      title={link.label}
+      class={['grid size-8 place-items-center rounded-md border transition-colors', idle]}
+    >
+      <link.icon size={17} />
+    </a>
   {/each}
 </nav>

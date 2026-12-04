@@ -25,10 +25,7 @@ test('Liste : un clic n’importe où sur la ligne ouvre l’essai, sauf sur les
   await expect(page).toHaveURL(new RegExp(`/essays/${essay.id}$`));
 });
 
-test('Étapes : changer l’étape dans la liste, avancer depuis l’essai avec la question du guide', async ({
-  page,
-  request,
-}) => {
+test('Étapes : changer l’étape d’un essai depuis la liste', async ({ page, request }) => {
   const essay = await (await request.post('/api/essays', { data: { title: 'Étapes' } })).json();
   await page.goto('/');
   const row = page.locator(`tr:has(a[href="/essays/${essay.id}"])`);
@@ -41,19 +38,4 @@ test('Étapes : changer l’étape dans la liste, avancer depuis l’essai avec 
   await expect
     .poll(async () => (await (await request.get(`/api/essays/${essay.id}`)).json()).stage)
     .toBe('outline');
-
-  // Dans l'essai : « Étape suivante » pose la question de sortie du plan
-  await row.getByRole('link').click();
-  await page.getByRole('button', { name: 'Étape suivante' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Si je ne lis que les résumés');
-  await dialog.getByRole('button', { name: 'Pas encore' }).click();
-  await expect(page.getByRole('combobox', { name: 'Étape' })).toHaveValue('outline');
-
-  await page.getByRole('button', { name: 'Étape suivante' }).click();
-  await dialog.getByRole('button', { name: 'Oui, j’avance' }).click();
-  await expect(page.getByRole('combobox', { name: 'Étape' })).toHaveValue('produce');
-  await expect
-    .poll(async () => (await (await request.get(`/api/essays/${essay.id}`)).json()).stage)
-    .toBe('produce');
 });

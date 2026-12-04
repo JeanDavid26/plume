@@ -2,7 +2,7 @@
   import { onDestroy, tick } from 'svelte';
   import { resolve } from '$app/paths';
   import { goto } from '$app/navigation';
-  import { Highlighter, LoaderCircle, Sparkles } from '@lucide/svelte';
+  import { LoaderCircle, Sparkles } from '@lucide/svelte';
   import type { Editor } from '@tiptap/core';
   import { TextSelection } from '@tiptap/pm/state';
   import { countWords, newId } from '@plume/shared';
@@ -44,7 +44,6 @@
   import HintsPanel from '#lib/hints/HintsPanel.svelte';
   import { hintsKey } from '#lib/editor/plugins/hints.js';
   import MistakeDialog from '#lib/carnet/MistakeDialog.svelte';
-  import StageControl from '#lib/essays/StageControl.svelte';
   import type { MistakeInput } from '#lib/carnet/carnet.svelte.js';
   import {
     cursorContext,
@@ -468,24 +467,7 @@
     mistakeOpen = true;
   }
 
-  // ---------- Étape de la méthode ----------
-
   const api = createApi();
-
-  // svelte-ignore state_referenced_locally
-  let stage = $state(data.stage);
-
-  async function changeStage(next: EssayStage) {
-    const before = stage;
-    if (before === next) return;
-    stage = next;
-    try {
-      await api.updateEssay(essayId, { stage: next });
-    } catch (error) {
-      stage = before;
-      showToast(`Changement d’étape impossible : ${describeError(error)}`);
-    }
-  }
 
   // ---------- Carnet d'erreurs : ajouter un exemple tiré du texte ----------
 
@@ -705,33 +687,16 @@
 
 <div class={['flex h-screen flex-col', produce && 'bg-surface']} data-produce={produce}>
   {#if !produce}
-    <AppHeader>
+    <!-- Carnet, Guide et Phrases sont dans la barre de droite -->
+    <AppHeader showLinks={false}>
       {#snippet breadcrumb()}
         <a href={resolve('/')} class="hover:text-ink">Essais</a>
         <span class="text-ink-faint">/</span>
         <span class="truncate text-ink">{title}</span>
       {/snippet}
       {#snippet actions()}
-        {#if stage}
-          <StageControl {stage} onchange={changeStage} />
-          <span class="h-4 w-px bg-line" aria-hidden="true"></span>
-        {/if}
         <SaveIndicator status={sync.status} errorMessage={sync.errorMessage} />
         <ExportMenu busy={exporting} onexport={exportEssay} />
-        <button
-          type="button"
-          aria-pressed={showSentences}
-          title="Afficher les phrases détectées"
-          onclick={() => (showSentences = !showSentences)}
-          class={[
-            'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs',
-            showSentences
-              ? 'bg-accent-soft text-accent'
-              : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
-          ]}
-        >
-          <Highlighter size={14} /> Phrases
-        </button>
         {#if serverReview}
           <button
             type="button"
@@ -899,6 +864,8 @@
         notesCount={notes.notes.length}
         hintsCount={hints.open.length}
         ontoggle={(panel) => (side = side === panel ? null : panel)}
+        {showSentences}
+        ontogglesentences={() => (showSentences = !showSentences)}
       />
     {/if}
   </div>

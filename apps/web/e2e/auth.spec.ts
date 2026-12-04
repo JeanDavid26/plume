@@ -3,6 +3,10 @@ import { expect, test } from '@playwright/test';
 test.describe('sans session', () => {
   // Contexte vierge : pas la session partagée des autres tests
   test.use({ storageState: { cookies: [], origins: [] } });
+  // La présentation de bienvenue a son propre test
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('plume-onboarding-seen', '1'));
+  });
 
   test('redirige vers la connexion, puis revient à la page demandée', async ({ page }) => {
     await page.goto('/carnet');

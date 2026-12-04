@@ -7,6 +7,8 @@
   import { adoptLegacyLocalData } from '#lib/auth/legacy-local.js';
   import { forgetSession, loginUrl } from '#lib/auth/session.svelte.js';
   import { legacyNoteOutbox, noteOutbox, replayNoteOutbox } from '#lib/notes/outbox.js';
+  import OnboardingDialog from '#lib/onboarding/OnboardingDialog.svelte';
+  import { onboarding, onboardingSeen } from '#lib/onboarding/onboarding.svelte.js';
   import { draftStore, legacyDraftStore } from '#lib/sync/drafts.js';
   import { replayDrafts } from '#lib/sync/replay.js';
   import type { LayoutProps } from './$types';
@@ -42,6 +44,11 @@
   $effect(() => {
     if (data.user?.id) void replay();
   });
+
+  // Première visite connectée sur ce navigateur : présentation des 4 étapes
+  $effect(() => {
+    if (data.user?.id && !onboardingSeen()) onboarding.open = true;
+  });
 </script>
 
 <svelte:head>
@@ -51,3 +58,7 @@
 <svelte:window ononline={() => void replay()} />
 
 {@render children()}
+
+{#if data.user}
+  <OnboardingDialog />
+{/if}

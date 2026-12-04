@@ -264,3 +264,8 @@ Validés : bouton dans Plume qui lance Claude Code (abonnement, pas l'API au tok
 - **Secrets** : `~/plume/.env` rempli à la main sur le serveur (identifiants OAuth), jamais dans le dépôt ni réécrit par le workflow ; GitHub ne garde que l'accès SSH. Le VPS télécharge les images avec le jeton éphémère du job, retiré juste après.
 - **Relecture côté serveur coupée** (`PLUME_SERVER_REVIEW=0`) : chacun relit avec son propre Claude.
 - **Sauvegarde** : `mongodump` quotidien (timer systemd), 14 jours gardés, écrit dans un fichier temporaire pour ne jamais laisser d'archive tronquée.
+
+## Présentation de bienvenue
+
+- **Une fenêtre en 4 écrans** (Plan, Premier jet, Réécriture, Réorganisation), ouverte automatiquement à la première visite connectée, puis depuis le menu du compte (« Les 4 étapes »). Textes repris du guide, en plus court ; pas d'exercice.
+- **« Déjà vue » stockée dans le navigateur** (localStorage), pas sur le compte : le plus simple, quitte à la revoir sur un autre appareil. Les tests e2e partent avec le marqueur posé, sauf le test dédié.

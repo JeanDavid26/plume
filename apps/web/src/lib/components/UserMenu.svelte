@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { KeyRound, LogOut } from '@lucide/svelte';
+  import { KeyRound, LogOut, Sparkles } from '@lucide/svelte';
+  import { onboarding } from '#lib/onboarding/onboarding.svelte.js';
   import { createApi } from '#lib/api/client.js';
   import { forgetSession, session } from '#lib/auth/session.svelte.js';
 
@@ -76,6 +77,18 @@
           <KeyRound size={14} />
           Accès Claude
         </a>
+        <button
+          type="button"
+          role="menuitem"
+          onclick={() => {
+            open = false;
+            onboarding.open = true;
+          }}
+          class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-ink hover:bg-surface-hover"
+        >
+          <Sparkles size={14} />
+          Les 4 étapes
+        </button>
         <button
           type="button"
           role="menuitem"

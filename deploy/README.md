@@ -43,10 +43,33 @@ Internet → nginx de l'hôte (443, certbot)
    images mais ne touche pas au VPS.
 7. **Secrets du dépôt GitHub** (Settings → Secrets and variables → Actions) : `VPS_HOST`,
    `VPS_USER` (`deploy`), `VPS_SSH_KEY`, et `VPS_PORT` si SSH n'écoute pas sur 22.
-8. **Sauvegardes** : `crontab -e` (utilisateur `deploy`) :
+8. **Sauvegardes** : timer systemd (cron n'est pas installé sur l'image Debian d'OVH).
+   `/etc/systemd/system/plume-backup.service` :
+   ```ini
+   [Unit]
+   Description=Sauvegarde MongoDB de Plume
+   After=docker.service
+
+   [Service]
+   Type=oneshot
+   User=deploy
+   WorkingDirectory=/home/deploy/plume
+   ExecStart=/home/deploy/plume/backup.sh
    ```
-   15 3 * * * ~/plume/backup.sh >> ~/plume/backups/backup.log 2>&1
+   `/etc/systemd/system/plume-backup.timer` :
+   ```ini
+   [Unit]
+   Description=Sauvegarde quotidienne de Plume
+
+   [Timer]
+   OnCalendar=*-*-* 03:30:00
+   Persistent=true
+
+   [Install]
+   WantedBy=timers.target
    ```
+   Puis `sudo systemctl daemon-reload && sudo systemctl enable --now plume-backup.timer`.
+   Journal : `journalctl -u plume-backup`.
 
 ## À chaque push sur `main`
 

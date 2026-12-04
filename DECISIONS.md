@@ -263,4 +263,4 @@ Validés : bouton dans Plume qui lance Claude Code (abonnement, pas l'API au tok
 - **Mémoire bornée** : MongoDB 512 Mo (cache WiredTiger 256 Mo), API 384 Mo, front 128 Mo (environ 220 Mo mesurés au repos).
 - **Secrets** : `~/plume/.env` rempli à la main sur le serveur (identifiants OAuth), jamais dans le dépôt ni réécrit par le workflow ; GitHub ne garde que l'accès SSH. Le VPS télécharge les images avec le jeton éphémère du job, retiré juste après.
 - **Relecture côté serveur coupée** (`PLUME_SERVER_REVIEW=0`) : chacun relit avec son propre Claude.
-- **Sauvegarde** : `mongodump` quotidien (cron), 14 jours gardés, écrit dans un fichier temporaire pour ne jamais laisser d'archive tronquée.
+- **Sauvegarde** : `mongodump` quotidien (timer systemd), 14 jours gardés, écrit dans un fichier temporaire pour ne jamais laisser d'archive tronquée.

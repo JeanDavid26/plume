@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 
 export interface ClaudeRunOptions {
@@ -7,17 +6,13 @@ export interface ClaudeRunOptions {
   model: string;
   timeoutMs: number;
   prompt: string;
-  /** Environnement du serveur MCP : API, essai et section relus. */
-  mcpEnv: Record<string, string>;
-}
-
-/** Point d'entrée du serveur MCP de Plume (paquet @plume/mcp, compilé). */
-export function mcpEntry(): string {
-  return createRequire(__filename).resolve('@plume/mcp');
+  /** Serveur MCP de Plume (`/api/mcp`) et jeton de la relecture (essai et section relus). */
+  mcp: { url: string; token: string };
 }
 
 /**
- * Lance `claude -p` avec le seul serveur MCP de Plume et aucun outil intégré. Claude Code
+ * Lance `claude -p` avec le seul serveur MCP de Plume (en HTTP, dans l'API) et aucun outil
+ * intégré. Claude Code
  * utilise le compte connecté sur la machine (le quota de l'abonnement) : `ANTHROPIC_API_KEY`
  * est retirée de l'environnement, sinon il passerait par l'API, facturée au token. Pour la
  * même raison, pas de `--bare` (qui n'accepte qu'une clé d'API).
@@ -25,7 +20,11 @@ export function mcpEntry(): string {
 export function runClaude(options: ClaudeRunOptions): Promise<void> {
   const mcpConfig = {
     mcpServers: {
-      plume: { command: process.execPath, args: [mcpEntry()], env: options.mcpEnv },
+      plume: {
+        type: 'http',
+        url: options.mcp.url,
+        headers: { Authorization: `Bearer ${options.mcp.token}` },
+      },
     },
   };
   const args = [

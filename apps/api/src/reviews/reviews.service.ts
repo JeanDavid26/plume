@@ -84,7 +84,10 @@ export class ReviewsService {
     startedAt: Date,
   ): Promise<void> {
     let next: Review & { ownerId: string };
-    const apiToken = this.tokens.issue(review.ownerId, review.essayId, this.timeoutMs + 60_000);
+    const apiToken = this.tokens.issue(
+      { userId: review.ownerId, essayId: review.essayId, sectionId: review.sectionId },
+      this.timeoutMs + 60_000,
+    );
     try {
       await this.runner({ essayId: review.essayId, sectionId: review.sectionId, stage, apiToken });
       next = { ...review, status: 'done' };

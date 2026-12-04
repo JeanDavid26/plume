@@ -21,6 +21,8 @@ const REVIEW_ACCESS = 'plume:review-access';
 
 export interface AuthedRequest extends Request {
   user?: User;
+  /** Jeton de relecture interne : essai et section auxquels il donne accès. */
+  reviewScope?: { essayId: string; sectionId: string };
 }
 
 /** Route accessible sans être connecté. */
@@ -100,6 +102,7 @@ export class SessionGuard implements CanActivate {
       const user = await this.auth.userById(grant.userId);
       if (!user) throw new UnauthorizedException('Jeton de relecture invalide');
       request.user = user;
+      request.reviewScope = { essayId: grant.essayId, sectionId: grant.sectionId };
       return true;
     }
 

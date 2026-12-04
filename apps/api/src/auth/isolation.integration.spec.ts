@@ -128,7 +128,10 @@ describe('entre deux comptes', () => {
 
   it('indices : ni lecture ni modification pour un autre compte', async () => {
     const tokens = t.app.get(ReviewTokens);
-    const token = tokens.issue(adaId, essay.id, 60_000);
+    const token = tokens.issue(
+      { userId: adaId, essayId: essay.id, sectionId: essay.sections[0]!.id },
+      60_000,
+    );
     const hint = (
       await anonymous()
         .post('/api/hints')
@@ -154,7 +157,9 @@ describe('jeton de relecture (serveur MCP)', () => {
   const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
   it('lit l’essai relu, ses indices et le carnet de son auteur', async () => {
-    const token = t.app.get(ReviewTokens).issue(adaId, essay.id, 60_000);
+    const token = t.app
+      .get(ReviewTokens)
+      .issue({ userId: adaId, essayId: essay.id, sectionId: essay.sections[0]!.id }, 60_000);
     await anonymous().get(`/api/essays/${essay.id}`).set(bearer(token)).expect(200);
     await anonymous().get(`/api/hints?essayId=${essay.id}`).set(bearer(token)).expect(200);
     await anonymous().get('/api/mistakes').set(bearer(token)).expect(200);
@@ -162,7 +167,10 @@ describe('jeton de relecture (serveur MCP)', () => {
 
   it('rien d’autre : autre essai, autres routes, jeton révoqué ou expiré', async () => {
     const tokens = t.app.get(ReviewTokens);
-    const token = tokens.issue(adaId, essay.id, 60_000);
+    const token = tokens.issue(
+      { userId: adaId, essayId: essay.id, sectionId: essay.sections[0]!.id },
+      60_000,
+    );
     const other = Essay.parse((await ada.post('/api/essays').send({})).body);
 
     await anonymous().get(`/api/essays/${other.id}`).set(bearer(token)).expect(403);
@@ -177,14 +185,19 @@ describe('jeton de relecture (serveur MCP)', () => {
 
     tokens.revoke(token);
     await anonymous().get(`/api/essays/${essay.id}`).set(bearer(token)).expect(401);
-    const expired = tokens.issue(adaId, essay.id, -1);
+    const expired = tokens.issue(
+      { userId: adaId, essayId: essay.id, sectionId: essay.sections[0]!.id },
+      -1,
+    );
     await anonymous().get(`/api/essays/${essay.id}`).set(bearer(expired)).expect(401);
     await anonymous().get(`/api/essays/${essay.id}`).set(bearer('inconnu')).expect(401);
   });
 
   it('un jeton pour l’essai d’un autre compte ne donne rien (404)', async () => {
     const beaUser = (await bea.get('/api/auth/me').expect(200)).body as { id: string };
-    const token = t.app.get(ReviewTokens).issue(beaUser.id, essay.id, 60_000);
+    const token = t.app
+      .get(ReviewTokens)
+      .issue({ userId: beaUser.id, essayId: essay.id, sectionId: essay.sections[0]!.id }, 60_000);
     await anonymous().get(`/api/essays/${essay.id}`).set(bearer(token)).expect(404);
   });
 });

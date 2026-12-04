@@ -4,6 +4,7 @@ import { AuthModule } from './auth/auth.module';
 import { EssaysModule } from './essays/essays.module';
 import { HealthModule } from './health/health.module';
 import { HintsModule } from './hints/hints.module';
+import { McpModule } from './mcp/mcp.module';
 import { MistakesModule } from './mistakes/mistakes.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { NotesModule } from './notes/notes.module';
@@ -22,6 +23,7 @@ export class AppModule {
         MistakesModule,
         HintsModule,
         ReviewsModule,
+        McpModule,
       ],
     };
   }

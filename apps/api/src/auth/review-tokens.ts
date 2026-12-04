@@ -4,6 +4,8 @@ import { hashToken, randomToken } from './tokens';
 export interface ReviewGrant {
   userId: string;
   essayId: string;
+  /** Section relue : le serveur MCP ne donne accès qu'à elle. */
+  sectionId: string;
   expiresAt: number;
 }
 
@@ -16,10 +18,10 @@ export interface ReviewGrant {
 export class ReviewTokens {
   private readonly grants = new Map<string, ReviewGrant>();
 
-  issue(userId: string, essayId: string, ttlMs: number): string {
+  issue(scope: { userId: string; essayId: string; sectionId: string }, ttlMs: number): string {
     this.purge();
     const token = randomToken();
-    this.grants.set(hashToken(token), { userId, essayId, expiresAt: Date.now() + ttlMs });
+    this.grants.set(hashToken(token), { ...scope, expiresAt: Date.now() + ttlMs });
     return token;
   }
 

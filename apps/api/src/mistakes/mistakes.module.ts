@@ -8,5 +8,6 @@ import { MistakesService } from './mistakes.service';
   imports: [MongooseModule.forFeature([{ name: MISTAKE_MODEL, schema: MistakeSchema }])],
   controllers: [MistakesController],
   providers: [MistakesService],
+  exports: [MistakesService],
 })
 export class MistakesModule {}

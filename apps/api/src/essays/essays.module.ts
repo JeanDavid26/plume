@@ -14,5 +14,6 @@ import { EssaysService } from './essays.service';
   ],
   controllers: [EssaysController],
   providers: [EssaysService],
+  exports: [EssaysService],
 })
 export class EssaysModule {}

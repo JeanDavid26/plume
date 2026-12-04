@@ -91,8 +91,7 @@ Les secrets restent dans `.env`, ignoré par git. La session dure 30 jours (`PLU
 
 ```
 apps/web           SvelteKit + Svelte 5 (runes), Tailwind 4, TipTap (ProseMirror)
-apps/api           NestJS 12, Mongoose, docx, pdfkit
-apps/mcp           serveur MCP de Plume (relecture) : lire une section, ajouter un indice
+apps/api           NestJS 12, Mongoose, docx, pdfkit ; serveur MCP de Plume (/api/mcp)
 packages/shared    schémas Zod, types, segmentation et réconciliation des phrases,
                    applyOps (application des modifications), export Markdown
 docs/ux-reference  captures de référence pour l'interface
@@ -129,13 +128,13 @@ Le bouton « Relire » ne passe pas par l'API Anthropic (facturée au token) : l
 ```
 bouton « Relire » → POST /api/essays/:id/reviews
   → claude -p … --mcp-config {plume} --strict-mcp-config --tools "" --allowedTools mcp__plume
-      → serveur MCP apps/mcp (limité à la section relue) : get_section, get_carnet, add_hint
+      → serveur MCP /api/mcp (HTTP, jeton limité à la section relue) : get_section, get_carnet, add_hint
           → POST /api/hints : checkHint refuse tout indice qui donne la correction (422)
   → le front suit GET /api/reviews/:id puis recharge les indices
 ```
 
 - `ANTHROPIC_API_KEY` et `ANTHROPIC_AUTH_TOKEN` sont retirées de l'environnement de `claude` : il ne peut pas basculer sur une facturation au token. Pas de `--bare` non plus (ce mode n'accepte qu'une clé d'API).
-- Le modèle n'a aucun outil intégré (ni fichiers, ni shell) : seulement les trois outils du serveur MCP de Plume.
-- Le serveur MCP s'authentifie avec un jeton que l'API crée pour la relecture (`PLUME_API_TOKEN`) : il agit pour l'auteur, seulement sur l'essai relu et les routes de lecture de la section, des indices et du carnet, et il est révoqué à la fin.
+- Le modèle n'a aucun outil intégré (ni fichiers, ni shell) : seulement les outils du serveur MCP de Plume.
+- Claude Code s'authentifie auprès du serveur MCP avec un jeton que l'API crée pour la relecture : il agit pour l'auteur, seulement sur l'essai et la section relus, et il est révoqué à la fin.
 - Le garde-fou « pas de réécriture » est appliqué par l'API (`checkHint` dans `@plume/shared`), pas par la consigne : un indice qui cite une forme corrigée, un mot corrigé ou une phrase réécrite est refusé, et le motif est renvoyé au modèle.
 - Les tests utilisent un faux `claude` (`apps/api/scripts/fake-claude.cjs`) qui passe par le vrai serveur MCP : aucun appel à Claude en test.

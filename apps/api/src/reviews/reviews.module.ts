@@ -14,20 +14,15 @@ import {
   type ReviewRunner,
 } from './reviews.service';
 
-/** Relecture par Claude Code, avec le serveur MCP de Plume limité à la section relue. */
-const claudeRunner: ReviewRunner = ({ essayId, sectionId, stage, apiToken }) => {
+/** Relecture par Claude Code, avec le serveur MCP de Plume (jeton limité à la section relue). */
+const claudeRunner: ReviewRunner = ({ stage, apiToken }) => {
   const { port, review } = loadConfig();
   return runClaude({
     claudeBin: review.claudeBin,
     model: review.model,
     timeoutMs: review.timeoutMs,
     prompt: reviewPrompt(stage),
-    mcpEnv: {
-      PLUME_API_URL: review.apiUrl ?? `http://127.0.0.1:${port}/api`,
-      PLUME_ESSAY_ID: essayId,
-      PLUME_SECTION_ID: sectionId,
-      PLUME_API_TOKEN: apiToken,
-    },
+    mcp: { url: `${review.apiUrl ?? `http://127.0.0.1:${port}/api`}/mcp`, token: apiToken },
   });
 };
 

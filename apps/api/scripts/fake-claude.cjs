@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-// Faux `claude -p` pour les tests : lance le serveur MCP décrit par --mcp-config, comme le
-// ferait Claude Code, lit la section et ajoute un indice sur la première phrase par l'outil
-// add_hint. Toute la chaîne (API → claude → MCP → API) est ainsi testée sans modèle.
-// FAKE_CLAUDE_FAIL=1 simule un échec de Claude Code.
-const { spawn } = require('node:child_process');
-const readline = require('node:readline');
+// Faux `claude -p` pour les tests : appelle le serveur MCP HTTP décrit par --mcp-config
+// (avec son jeton), comme le ferait Claude Code, lit la section et ajoute un indice sur la
+// première phrase par l'outil add_hint. Toute la chaîne (API → claude → MCP → API) est
+// ainsi testée sans modèle. FAKE_CLAUDE_FAIL=1 simule un échec de Claude Code.
 
 if (process.env.FAKE_CLAUDE_FAIL) {
   console.log(JSON.stringify({ type: 'result', is_error: true, result: 'Quota atteint' }));
@@ -14,32 +12,25 @@ if (process.env.FAKE_CLAUDE_FAIL) {
 const args = process.argv.slice(2);
 const config = JSON.parse(args[args.indexOf('--mcp-config') + 1]);
 const server = config.mcpServers.plume;
-const child = spawn(server.command, server.args, {
-  env: { ...process.env, ...server.env },
-  stdio: ['pipe', 'pipe', 'inherit'],
-});
 
 let nextId = 1;
-const pending = new Map();
-readline.createInterface({ input: child.stdout }).on('line', (line) => {
-  const message = JSON.parse(line);
-  if (message.id !== undefined && pending.has(message.id)) {
-    pending.get(message.id)(message);
-    pending.delete(message.id);
-  }
-});
-
-function request(method, params) {
-  const id = nextId++;
-  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-  return new Promise((resolve) => pending.set(id, resolve));
+async function request(method, params) {
+  const res = await fetch(server.url, {
+    method: 'POST',
+    headers: {
+      ...server.headers,
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method, params }),
+  });
+  if (!res.ok) throw new Error(`MCP : HTTP ${res.status} ${await res.text()}`);
+  const message = await res.json();
+  if (message.error) throw new Error(message.error.message);
+  return message.result;
 }
 
-const callTool = async (name, args = {}) => {
-  const res = await request('tools/call', { name, arguments: args });
-  if (res.error) throw new Error(res.error.message);
-  return res.result;
-};
+const callTool = (name, args = {}) => request('tools/call', { name, arguments: args });
 
 async function main() {
   await request('initialize', {
@@ -47,7 +38,6 @@ async function main() {
     capabilities: {},
     clientInfo: { name: 'fake-claude', version: '0' },
   });
-  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
   const section = JSON.parse((await callTool('get_section')).content[0].text);
   const first = section.paragraphs.flat().find((s) => s.text.trim());
@@ -59,7 +49,6 @@ async function main() {
     question: 'Ce passage apporte-t-il quelque chose au lecteur ?',
     explanation: 'Relis la phrase sans ce passage : si le sens reste entier, il est en trop.',
   });
-  child.kill();
   const ok = !result.isError;
   console.log(
     JSON.stringify({ type: 'result', is_error: !ok, result: ok ? '1' : result.content[0].text }),
@@ -68,7 +57,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  child.kill();
   console.error(error);
   process.exit(1);
 });

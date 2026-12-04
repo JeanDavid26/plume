@@ -193,6 +193,23 @@ describe('applyOps', () => {
     expect(s.variants[1]!.runs[1]).toEqual({ text: 'somnole', marks: ['italic'] });
   });
 
+  it('deleteVariant supprime une variante inactive, jamais l’active', () => {
+    const next = apply(baseEssay(), [
+      {
+        type: 'addVariant',
+        sentenceId: 'st_aaaa0001',
+        variant: { id: 'vr_alt00001', runs: textToRuns('Autre. '), createdAt: t1 },
+      },
+      { type: 'deleteVariant', sentenceId: 'st_aaaa0001', variantId: 'vr_alt00001' },
+    ]);
+    const s = firstParagraph(next).sentences[0]!;
+    expect(s.variants.map((v) => v.id)).toEqual([s.activeVariantId]);
+    const same = apply(next, [
+      { type: 'deleteVariant', sentenceId: 'st_aaaa0001', variantId: s.activeVariantId },
+    ]);
+    expect(firstParagraph(same).sentences[0]!.variants).toHaveLength(1);
+  });
+
   it('ignore les opérations qui visent un élément absent', () => {
     const essay = baseEssay();
     const next = apply(essay, [

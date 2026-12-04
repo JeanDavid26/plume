@@ -24,6 +24,17 @@ describe('SentenceVariants', () => {
     ]);
   });
 
+  it('supprime une variante inactive, jamais l’active', () => {
+    const v = new SentenceVariants();
+    const { variant } = v.add(S, text('Original. '), text('Autre.'));
+    expect(v.remove(S, 'vr_aaaaaaaa0001')).toEqual([]);
+    expect(v.remove(S, variant.id)).toEqual([
+      { type: 'deleteVariant', sentenceId: S, variantId: variant.id },
+    ]);
+    expect(v.count(S)).toBe(1);
+    expect(v.remove(S, variant.id)).toEqual([]);
+  });
+
   it('modifie une variante inactive, jamais l’active', () => {
     const v = new SentenceVariants();
     const { variant } = v.add(S, text('Original. '));

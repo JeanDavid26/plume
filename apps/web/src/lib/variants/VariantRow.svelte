@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Circle, CircleCheck } from '@lucide/svelte';
+  import { Check, Trash2 } from '@lucide/svelte';
   import { runsToText, type Variant } from '@plume/shared';
 
   let {
@@ -8,6 +8,7 @@
     autofocus = false,
     onactivate,
     onedit,
+    ondelete,
     onpreview,
   }: {
     variant: Variant;
@@ -15,6 +16,8 @@
     autofocus?: boolean;
     onactivate: () => void;
     onedit: (text: string) => void;
+    /** Supprimer la variante (inactive seulement). */
+    ondelete?: () => void;
     onpreview: (on: boolean) => void;
   } = $props();
 
@@ -50,7 +53,7 @@
 </script>
 
 <div
-  class="flex items-start gap-2 rounded px-1 py-1.5"
+  class="group/variant flex items-start gap-2.5 rounded-md px-2 py-2 hover:bg-surface-hover/60"
   role="group"
   aria-label={active ? 'Variante active' : 'Variante'}
   data-variant={variant.id}
@@ -72,11 +75,14 @@
     }}
     title={active ? 'Variante active' : text ? 'Choisir cette variante' : 'Variante vide'}
     class={[
-      'mt-0.5 shrink-0 rounded-full',
-      active ? 'text-accent' : 'text-ink-faint hover:text-ink disabled:hover:text-ink-faint',
+      // Bouton radio : rond plein vert coché pour la variante active, gris pour les autres
+      'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full transition-colors',
+      active
+        ? 'bg-accent text-white'
+        : 'bg-surface-hover ring-1 ring-line hover:ring-accent disabled:hover:ring-line',
     ]}
   >
-    {#if active}<CircleCheck size={17} />{:else}<Circle size={17} />{/if}
+    {#if active}<Check size={13} strokeWidth={3} />{/if}
   </button>
   {#if active}
     <p class="min-w-0 flex-1 text-sm leading-relaxed text-ink" title="Modifiable dans le texte">
@@ -91,7 +97,18 @@
       rows="1"
       aria-label="Texte de la variante"
       placeholder="Nouvelle variante…"
-      class="min-w-0 flex-1 resize-none bg-transparent text-sm leading-relaxed text-ink-muted outline-none placeholder:text-ink-faint focus:text-ink"
+      class="min-w-0 flex-1 resize-none bg-transparent text-sm leading-relaxed text-ink outline-none placeholder:text-ink-faint"
     ></textarea>
+    {#if ondelete}
+      <button
+        type="button"
+        onclick={ondelete}
+        aria-label="Supprimer la variante"
+        title="Supprimer la variante"
+        class="grid size-6 shrink-0 place-items-center rounded text-ink-faint opacity-0 group-hover/variant:opacity-100 hover:text-danger focus:opacity-100"
+      >
+        <Trash2 size={14} />
+      </button>
+    {/if}
   {/if}
 </div>

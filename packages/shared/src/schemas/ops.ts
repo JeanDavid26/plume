@@ -53,6 +53,13 @@ export const ActivateVariantOp = z.object({
   variantId: VariantId,
 });
 
+/** Supprime une variante inactive (la variante active, qui porte le texte, ne se supprime pas). */
+export const DeleteVariantOp = z.object({
+  type: z.literal('deleteVariant'),
+  sentenceId: SentenceId,
+  variantId: VariantId,
+});
+
 /** Crée la note dans la même transaction que le retrait du texte (envoyé dans le même lot). */
 export const SaveForLaterOp = z.object({
   type: z.literal('saveForLater'),
@@ -66,6 +73,7 @@ export const EssayOp = z.discriminatedUnion('type', [
   AddVariantOp,
   UpdateVariantOp,
   ActivateVariantOp,
+  DeleteVariantOp,
   SaveForLaterOp,
 ]);
 export type EssayOp = z.infer<typeof EssayOp>;

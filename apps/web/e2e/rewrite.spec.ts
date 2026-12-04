@@ -97,3 +97,30 @@ test('Rewrite : créer une variante, la choisir, revenir à l’originale retouc
     'Il rêve de poissons rouges.',
   );
 });
+
+test('Rewrite : supprimer une variante, mettre la phrase en gras depuis la barre d’outils', async ({
+  page,
+  request,
+}) => {
+  const id = await seedEssay(request);
+  await page.goto(`/essays/${id}`);
+  const editor = page.locator('.essay-prose');
+  await editor.locator('span[data-sid="st_e2erewr00002"]').click();
+  await page.keyboard.press('Control+Alt+KeyW');
+  const panel = page.getByRole('complementary', { name: 'Réécriture' });
+
+  // Variante ajoutée puis supprimée : il ne reste que l'originale
+  await panel.getByRole('button', { name: 'Ajouter une variante' }).click();
+  await page.keyboard.type('Il rêve de fromage.');
+  const variant = panel.getByRole('group', { name: 'Variante', exact: true });
+  await variant.hover();
+  await variant.getByRole('button', { name: 'Supprimer la variante' }).click();
+  await expect(panel.getByRole('group', { name: 'Variante', exact: true })).toHaveCount(0);
+  await expect
+    .poll(() => serverSentence(request, id, 'st_e2erewr00002'))
+    .toEqual({ active: 'Il rêve de souris.', all: ['Il rêve de souris.'] });
+
+  // Gras sur toute la phrase travaillée (sans l'espace de fin)
+  await panel.getByRole('button', { name: 'Gras (Ctrl+B)' }).click();
+  await expect(editor.locator('strong')).toHaveText('Il rêve de souris.');
+});

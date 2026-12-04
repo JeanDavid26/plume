@@ -142,6 +142,18 @@ export class SentenceVariants {
     };
   }
 
+  /** Supprime une variante inactive (la variante active porte le texte de l'éditeur). */
+  remove(sentenceId: string, variantId: string): EssayOp[] {
+    const set = this.sets[sentenceId];
+    if (!set || variantId === set.activeVariantId) return [];
+    if (!set.variants.some((v) => v.id === variantId)) return [];
+    this.sets = {
+      ...this.sets,
+      [sentenceId]: { ...set, variants: set.variants.filter((v) => v.id !== variantId) },
+    };
+    return [{ type: 'deleteVariant', sentenceId, variantId }];
+  }
+
   snapshot(): VariantSets {
     return this.sets;
   }

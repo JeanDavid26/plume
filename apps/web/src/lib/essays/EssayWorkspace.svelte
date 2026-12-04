@@ -26,7 +26,7 @@
     sentenceRange,
     sentenceRuns,
   } from '#lib/editor/plugins/rewrite.js';
-  import RewritePanel from '#lib/variants/RewritePanel.svelte';
+  import RewritePanel, { type FormatMark } from '#lib/variants/RewritePanel.svelte';
   import ReorderPanel from '#lib/reorder/ReorderPanel.svelte';
   import { applyReorder, type ReorderTarget } from '#lib/reorder/moves.js';
   import { removeSentence } from '#lib/editor/sentence-move.js';
@@ -214,6 +214,30 @@
 
   function editVariant(sentenceId: string, variantId: string, text: string) {
     sync.recordOps(variants.update(sentenceId, variantId, textToRuns(text)));
+  }
+
+  function deleteVariant(sentenceId: string, variantId: string) {
+    previewVariant(sentenceId, null);
+    sync.recordOps(variants.remove(sentenceId, variantId));
+  }
+
+  /**
+   * Gras, italique ou souligné depuis le panneau Réécriture : sur la sélection du texte, ou
+   * sur toute la phrase travaillée (sans ses espaces de fin) si rien n'est sélectionné.
+   */
+  function formatSentence(mark: FormatMark) {
+    const sentenceId = context.sentenceId;
+    if (!editor || !sentenceId) return;
+    const { from, to } = editor.state.selection;
+    if (from !== to) {
+      editor.chain().focus().toggleMark(mark).run();
+      return;
+    }
+    const range = sentenceRange(editor.state, sentenceId);
+    if (!range) return;
+    const text = editor.state.doc.textBetween(range.from, range.to);
+    const end = range.from + text.trimEnd().length;
+    editor.chain().focus().setTextSelection({ from: range.from, to: end }).toggleMark(mark).run();
   }
 
   function activateVariant(sentenceId: string, variantId: string) {
@@ -763,8 +787,11 @@
           onadd={addVariant}
           onedit={editVariant}
           onactivate={activateVariant}
+          ondelete={deleteVariant}
           onpreview={previewVariant}
+          onformat={formatSentence}
           onsaveforlater={(id) => saveForLater({ kind: 'sentence', id })}
+          onaddnote={(id) => createNote('sentence', id)}
         />
       </aside>
     {/if}

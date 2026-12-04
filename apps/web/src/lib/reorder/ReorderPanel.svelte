@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { Archive, GripVertical } from '@lucide/svelte';
+  import { Archive, GripVertical, LocateFixed } from '@lucide/svelte';
   import type { SentenceOutlineSection } from '../editor/outline.js';
   import type { HighlightTarget } from '../editor/plugins/highlight.js';
   import { UNTITLED } from '../format.js';
@@ -97,7 +97,7 @@
 
   <ol
     bind:this={list}
-    class="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-6"
+    class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pt-2 pb-6"
     aria-label="Structure de l’essai"
   >
     {#each sections as section (section.id)}
@@ -119,8 +119,9 @@
           hintClass('section', section.id),
         ]}
       >
+        <!-- Titre de section dans sa propre carte, au-dessus de ses paragraphes -->
         <div
-          class="group flex items-center gap-1 rounded px-1 py-1"
+          class="group flex items-center gap-2 rounded-lg border border-line bg-surface-raised px-3 py-3"
           role="presentation"
           ondragover={(e) =>
             over(
@@ -133,8 +134,11 @@
           onmouseenter={() => !dragging && onhover({ kind: 'section', id: section.id })}
           onmouseleave={() => onhover(null)}
         >
-          <span class="cursor-grab text-ink-faint" aria-hidden="true">
-            <GripVertical size={13} />
+          <span
+            class="cursor-grab text-ink-faint opacity-0 group-hover:opacity-100"
+            aria-hidden="true"
+          >
+            <GripVertical size={14} />
           </span>
           <span
             class="size-2.5 shrink-0 rounded-full"
@@ -156,7 +160,7 @@
           </button>
         </div>
 
-        <ol class="mt-1 space-y-1.5">
+        <ol class="mt-2 space-y-2">
           {#each section.paragraphs as paragraph, index (paragraph.id)}
             <li
               draggable="true"
@@ -172,28 +176,32 @@
                       : null,
                 )}
               ondrop={drop}
+              onmouseenter={() => !dragging && onhover({ kind: 'paragraph', id: paragraph.id })}
+              onmouseleave={() => onhover(null)}
               class={[
-                'rounded-md border border-line bg-surface-raised p-1 transition-opacity',
+                'group/para relative rounded-lg border border-line bg-surface-raised py-1.5 pr-9 pl-1.5 transition-[opacity,background-color] hover:bg-surface-hover/60',
                 isDragged(paragraph.id) && 'border-reorder opacity-40',
                 hintClass('paragraph', paragraph.id),
               ]}
             >
+              <!-- Actions du paragraphe : colonne réservée à droite (le texte ne passe jamais
+                   dessous), visibles au survol ou au focus clavier, sans étiquette -->
               <div
-                class="flex items-center gap-1 px-1 text-[11px] tracking-wide text-ink-faint uppercase"
-                role="presentation"
-                onmouseenter={() => !dragging && onhover({ kind: 'paragraph', id: paragraph.id })}
-                onmouseleave={() => onhover(null)}
+                class="absolute top-1.5 right-1.5 flex flex-col items-center gap-0.5 text-ink-faint opacity-0 group-hover/para:opacity-100 focus-within:opacity-100"
               >
-                <span class="cursor-grab" aria-hidden="true"><GripVertical size={11} /></span>
+                <span class="grid size-6 cursor-grab place-items-center" aria-hidden="true">
+                  <GripVertical size={13} />
+                </span>
                 <button
                   type="button"
                   data-card={paragraph.id}
                   onclick={() => onfocus({ kind: 'paragraph', id: paragraph.id })}
                   onkeydown={(e) => onkeydown(e, { kind: 'paragraph', id: paragraph.id })}
-                  class="flex-1 py-0.5 text-left hover:text-ink"
-                  title="Paragraphe (Alt+↑/↓ pour déplacer)"
+                  aria-label={`Paragraphe ${index + 1}`}
+                  title="Aller au paragraphe (Alt+↑/↓ pour déplacer)"
+                  class="grid size-6 place-items-center rounded hover:text-ink"
                 >
-                  Paragraphe {index + 1}
+                  <LocateFixed size={13} />
                 </button>
                 {#if onsaveforlater && paragraph.sentences.length > 0}
                   <button
@@ -201,16 +209,16 @@
                     aria-label="Mettre le paragraphe de côté"
                     title="Mettre le paragraphe de côté dans une note"
                     onclick={() => onsaveforlater({ kind: 'paragraph', id: paragraph.id })}
-                    class="grid size-5 place-items-center rounded hover:text-ink"
+                    class="grid size-6 place-items-center rounded hover:text-ink"
                   >
-                    <Archive size={11} />
+                    <Archive size={13} />
                   </button>
                 {/if}
               </div>
               {#if paragraph.sentences.length === 0}
-                <p class="px-2 py-1 text-[13px] text-ink-faint italic">Paragraphe vide</p>
+                <p class="px-2.5 py-2 text-sm text-ink-faint italic">Paragraphe vide</p>
               {:else}
-                <ol class="space-y-1">
+                <ol class="space-y-1.5">
                   {#each paragraph.sentences as sentence (sentence.id)}
                     <li
                       draggable="true"
@@ -238,22 +246,11 @@
                         data-card={sentence.id}
                         onclick={() => onfocus({ kind: 'sentence', id: sentence.id })}
                         onkeydown={(e) => onkeydown(e, { kind: 'sentence', id: sentence.id })}
-                        class="w-full cursor-grab px-2.5 py-2 pr-8 text-left text-sm leading-relaxed text-ink"
+                        class="w-full cursor-grab px-2.5 py-2 text-left text-sm leading-relaxed text-ink"
                         title="Phrase (Alt+↑/↓ pour déplacer)"
                       >
                         <span class="line-clamp-3">{sentence.text.trim()}</span>
                       </button>
-                      {#if onsaveforlater}
-                        <button
-                          type="button"
-                          aria-label="Mettre la phrase de côté"
-                          title="Mettre la phrase de côté dans une note"
-                          onclick={() => onsaveforlater({ kind: 'sentence', id: sentence.id })}
-                          class="absolute top-1 right-1 grid size-5 place-items-center rounded text-ink-faint opacity-0 group-hover/sentence:opacity-100 hover:text-ink focus:opacity-100"
-                        >
-                          <Archive size={11} />
-                        </button>
-                      {/if}
                     </li>
                   {/each}
                 </ol>

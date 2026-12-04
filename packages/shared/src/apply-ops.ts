@@ -109,6 +109,14 @@ export function applyOps(essay: Essay, ops: readonly EssayOp[], now: string): Es
         break;
       }
 
+      case 'deleteVariant': {
+        const sentence = findSentence(op.sentenceId);
+        if (sentence && sentence.activeVariantId !== op.variantId) {
+          sentence.variants = sentence.variants.filter((v) => v.id !== op.variantId);
+        }
+        break;
+      }
+
       case 'saveForLater':
         // Concerne la collection des notes ; le retrait du texte arrive par setParagraph/setStructure.
         break;

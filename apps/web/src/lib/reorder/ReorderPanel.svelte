@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { Archive, GripVertical, LocateFixed } from '@lucide/svelte';
+  import { Archive, GripVertical, LocateFixed, Trash2 } from '@lucide/svelte';
   import type { SentenceOutlineSection } from '../editor/outline.js';
   import type { HighlightTarget } from '../editor/plugins/highlight.js';
   import { UNTITLED } from '../format.js';
@@ -20,6 +20,7 @@
     onhover,
     onfocus,
     onsaveforlater,
+    onremoveparagraph,
   }: {
     sections: SentenceOutlineSection[];
     onmove: (target: ReorderTarget) => void;
@@ -27,6 +28,8 @@
     onfocus: (target: HighlightTarget) => void;
     /** Mettre une phrase ou un paragraphe de côté (dans une note). */
     onsaveforlater?: (target: { kind: 'sentence' | 'paragraph'; id: string }) => void;
+    /** Supprimer un paragraphe vide (pas le seul de sa section). */
+    onremoveparagraph?: (paragraphId: string) => void;
   } = $props();
 
   let dragging = $state<ReorderItem | null>(null);
@@ -187,7 +190,11 @@
               <!-- Actions du paragraphe : colonne réservée à droite (le texte ne passe jamais
                    dessous), visibles au survol ou au focus clavier, sans étiquette -->
               <div
-                class="absolute top-1.5 right-1.5 flex flex-col items-center gap-0.5 text-ink-faint opacity-0 group-hover/para:opacity-100 focus-within:opacity-100"
+                class={[
+                  'absolute top-1.5 right-1.5 flex items-center gap-0.5 text-ink-faint opacity-0 group-hover/para:opacity-100 focus-within:opacity-100',
+                  // Carte vide trop basse pour une colonne : les actions en ligne
+                  paragraph.sentences.length > 0 ? 'flex-col' : 'flex-row',
+                ]}
               >
                 <span class="grid size-6 cursor-grab place-items-center" aria-hidden="true">
                   <GripVertical size={13} />
@@ -212,6 +219,17 @@
                     class="grid size-6 place-items-center rounded hover:text-ink"
                   >
                     <Archive size={13} />
+                  </button>
+                {/if}
+                {#if onremoveparagraph && paragraph.sentences.length === 0 && section.paragraphs.length > 1}
+                  <button
+                    type="button"
+                    aria-label="Supprimer le paragraphe vide"
+                    title="Supprimer le paragraphe vide"
+                    onclick={() => onremoveparagraph(paragraph.id)}
+                    class="grid size-6 place-items-center rounded hover:text-danger"
+                  >
+                    <Trash2 size={13} />
                   </button>
                 {/if}
               </div>

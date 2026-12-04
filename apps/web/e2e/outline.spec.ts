@@ -122,3 +122,39 @@ test('Poignées dans l’éditeur : « + » ajoute un paragraphe, « ⠿ » le d
   const saved = await structure(request, id);
   expect(saved[1]).toEqual(['Seconde partie', 'pg_e2epara00003', 'pg_e2epara00002']);
 });
+
+test('Paragraphe vide : supprimé depuis le plan, la réorganisation, ou Retour arrière', async ({
+  page,
+  request,
+}) => {
+  const id = await seedEssay(request);
+  await page.goto(`/essays/${id}`);
+  const editor = page.locator('.essay-prose');
+  const first = editor.locator('section').nth(0);
+  const addAtTop = async () => {
+    await first.locator('h2').hover();
+    await page.getByRole('button', { name: 'Ajouter un paragraphe en tête de section' }).click();
+    await expect(first.locator('p')).toHaveCount(3);
+  };
+
+  // Plan
+  await addAtTop();
+  const plan = page.getByRole('list', { name: 'Plan de l’essai' });
+  await plan.getByRole('button', { name: 'Déplier la section' }).first().click();
+  await plan.getByText('Paragraphe vide').hover();
+  await plan.getByRole('button', { name: 'Supprimer le paragraphe vide' }).click();
+  await expect(first.locator('p')).toHaveText(['Paragraphe A.', 'Paragraphe B.']);
+
+  // Réorganisation
+  await addAtTop();
+  await page.keyboard.press('Control+Alt+KeyR');
+  const reorder = page.getByRole('complementary', { name: 'Réorganisation' });
+  await reorder.getByText('Paragraphe vide').hover();
+  await reorder.getByRole('button', { name: 'Supprimer le paragraphe vide' }).click();
+  await expect(first.locator('p')).toHaveText(['Paragraphe A.', 'Paragraphe B.']);
+
+  // Retour arrière dans le paragraphe vide en tête de section
+  await addAtTop();
+  await page.keyboard.press('Backspace');
+  await expect(first.locator('p')).toHaveText(['Paragraphe A.', 'Paragraphe B.']);
+});

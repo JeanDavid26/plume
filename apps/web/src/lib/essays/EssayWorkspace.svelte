@@ -215,6 +215,11 @@
     sync.recordOps(variants.update(sentenceId, variantId, textToRuns(text)));
   }
 
+  /** Supprime un paragraphe vide depuis le plan ou la réorganisation (annulable). */
+  function removeEmptyParagraph(paragraphId: string) {
+    if (editor) removeParagraph(paragraphId, newId)(editor.state, editor.view.dispatch);
+  }
+
   function deleteVariant(sentenceId: string, variantId: string) {
     previewVariant(sentenceId, null);
     sync.recordOps(variants.remove(sentenceId, variantId));
@@ -734,6 +739,7 @@
           {noteCounts}
           onaddnote={(target) => createNote(target.kind, target.id)}
           onsaveforlater={(id) => saveForLater({ kind: 'paragraph', id })}
+          onremoveparagraph={removeEmptyParagraph}
         />
       </aside>
     {/if}
@@ -771,6 +777,7 @@
           onhover={highlight}
           onfocus={focusReorderItem}
           onsaveforlater={saveForLater}
+          onremoveparagraph={removeEmptyParagraph}
         />
       </aside>
     {/if}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { insertParagraph } from './block-handles.js';
 import { backspaceAtBlockStart, enterInTitle, splitSectionAfterParagraph } from './commands.js';
 import { content, createTestState } from './testing/editor-state.js';
 
@@ -68,6 +69,16 @@ describe('Retour arrière en début de bloc', () => {
     expect(parentName(t)).toBe('sectionTitle');
     expect(t.state.selection.$from.parentOffset).toBe('Introduction'.length);
     expect(outline(t)[0]).toEqual(['Introduction', 'Premier.', 'Deuxième.']);
+  });
+
+  it('premier paragraphe vide (pas le seul) : supprimé, curseur en fin de titre', () => {
+    const t = twoSections();
+    t.run(insertParagraph('sc_section0001', null, t.newId)); // vide, en tête, curseur dedans
+    expect(outline(t)[0]).toEqual(['Introduction', '', 'Premier.', 'Deuxième.']);
+    expect(t.run(backspaceAtBlockStart())).toBe(true);
+    expect(outline(t)[0]).toEqual(['Introduction', 'Premier.', 'Deuxième.']);
+    expect(parentName(t)).toBe('sectionTitle');
+    t.state.doc.check();
   });
 
   it('début d’un paragraphe suivant : laisse la jointure native faire', () => {

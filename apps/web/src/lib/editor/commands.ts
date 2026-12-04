@@ -37,6 +37,8 @@ export function enterInTitle(newId: IdGenerator): Command {
 
 /**
  * Retour arrière au tout début d'un bloc, là où la jointure native casserait la structure :
+ * - premier paragraphe d'une section, vide (et pas le seul) : il est supprimé, le curseur
+ *   remonte en fin de titre ;
  * - début du premier paragraphe d'une section : le curseur remonte en fin de titre ;
  * - début d'un titre vide (hors première section) : la section fusionne avec la précédente ;
  * - début d'un titre non vide : le curseur va en fin du dernier paragraphe précédent.
@@ -53,7 +55,12 @@ export function backspaceAtBlockStart(): Command {
       if (indexInSection !== 1) return false; // jointure normale entre paragraphes
       if (dispatch) {
         const titleEnd = $from.before() - 1;
-        dispatch(state.tr.setSelection(TextSelection.create(state.doc, titleEnd)));
+        const tr = state.tr;
+        // Paragraphe vide en tête de section : on le retire (il en reste au moins un)
+        if ($from.parent.content.size === 0 && section.childCount > 2) {
+          tr.delete($from.before(), $from.after());
+        }
+        dispatch(tr.setSelection(TextSelection.create(tr.doc, titleEnd)).scrollIntoView());
       }
       return true;
     }

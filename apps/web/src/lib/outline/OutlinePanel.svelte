@@ -10,6 +10,7 @@
     MessageSquarePlus,
     Plus,
     StickyNote,
+    Trash2,
     X,
   } from '@lucide/svelte';
   import RunsText from '../components/RunsText.svelte';
@@ -29,6 +30,7 @@
     noteCounts = new Map(),
     onaddnote,
     onsaveforlater,
+    onremoveparagraph,
   }: {
     outline: OutlineSection[];
     /**
@@ -47,6 +49,8 @@
     onaddnote?: (target: HighlightTarget) => void;
     /** Mettre un paragraphe de côté (dans une note). */
     onsaveforlater?: (paragraphId: string) => void;
+    /** Supprimer un paragraphe vide (pas le seul de sa section). */
+    onremoveparagraph?: (paragraphId: string) => void;
   } = $props();
 
   const anyExpanded = $derived(outline.some((s) => expanded.has(s.id)));
@@ -372,6 +376,17 @@
                       class="grid size-6 place-items-center rounded text-ink-faint hover:text-ink"
                     >
                       <Archive size={14} />
+                    </button>
+                  {/if}
+                  {#if onremoveparagraph && paragraph.empty && section.paragraphs.length > 1}
+                    <button
+                      type="button"
+                      aria-label="Supprimer le paragraphe vide"
+                      title="Supprimer le paragraphe vide"
+                      onclick={() => onremoveparagraph(paragraph.id)}
+                      class="grid size-6 place-items-center rounded text-ink-faint hover:text-danger"
+                    >
+                      <Trash2 size={14} />
                     </button>
                   {/if}
                 </span>

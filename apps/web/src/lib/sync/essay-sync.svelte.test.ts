@@ -221,6 +221,21 @@ describe('EssaySync.recordOps (variantes)', () => {
     ]);
   });
 
+  it('titre : les frappes successives n’envoient que le dernier, gardé dans le brouillon', async () => {
+    const t = setup();
+    t.sync.setTitle('M');
+    t.sync.setTitle('Mon');
+    t.sync.setTitle('Mon titre');
+    t.sync.setTitle('Mon titre'); // inchangé : rien de plus
+    expect((await t.store.get(ID))?.title).toBe('Mon titre');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(t.api.applyOps).toHaveBeenCalledTimes(1);
+    expect(t.api.applyOps.mock.calls[0]![1].ops).toEqual([
+      { type: 'setTitle', title: 'Mon titre' },
+    ]);
+    expect(t.sync.status).toBe('saved');
+  });
+
   it('hors ligne : la file est gardée dans le brouillon et renvoyée ensuite', async () => {
     const t = setup('Un.');
     t.api.applyOps.mockRejectedValue(offline());

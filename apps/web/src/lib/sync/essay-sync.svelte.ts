@@ -112,9 +112,21 @@ export class EssaySync {
     this.markDirty();
   }
 
+  /** Titre de l'essai modifié dans l'éditeur : envoyé avec le reste, gardé dans le brouillon. */
+  setTitle(title: string): void {
+    if (this.options.title === title) return;
+    this.options.title = title;
+    this.recordOps([{ type: 'setTitle', title }]);
+  }
+
   /** Ajoute une opération à la file, en fusionnant les modifications successives d'une variante. */
   private enqueue(op: EssayOp): void {
     const last = this.queued.at(-1);
+    // Frappes successives dans le titre : seule la dernière compte
+    if (op.type === 'setTitle' && last?.type === 'setTitle') {
+      this.queued[this.queued.length - 1] = op;
+      return;
+    }
     if (op.type === 'updateVariant' && last) {
       if (last.type === 'updateVariant' && last.variantId === op.variantId) {
         this.queued[this.queued.length - 1] = op;

@@ -38,6 +38,32 @@ async function serverText(page: Page, essayId: string): Promise<string> {
     .join('');
 }
 
+test('titre : saisi en tête de l’éditeur à la création, Entrée passe au texte', async ({
+  page,
+}) => {
+  const essayId = await createEssay(page);
+  const title = page.getByRole('textbox', { name: 'Titre de l’essai' });
+  // Essai tout juste créé : le curseur est dans le titre
+  await expect(title).toBeFocused();
+  await page.keyboard.type('Pourquoi ralentir');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Écrire oblige à ralentir.');
+  await expect(page.locator('.essay-prose p').first()).toHaveText('Écrire oblige à ralentir.');
+  await expect(page).toHaveTitle('Pourquoi ralentir · Plume');
+  await expect(saveStatus(page)).toHaveAttribute('data-status', 'saved', { timeout: 10_000 });
+
+  const essay = (await (await page.request.get(`/api/essays/${essayId}`)).json()) as {
+    title: string;
+  };
+  expect(essay.title).toBe('Pourquoi ralentir');
+  // Retrouvé au rechargement, et dans la liste ; le titre n'a plus le focus
+  await page.reload();
+  await expect(title).toHaveValue('Pourquoi ralentir');
+  await expect(title).not.toBeFocused();
+  await page.goto('/');
+  await expect(page.getByText('Pourquoi ralentir')).toBeVisible();
+});
+
 test('parcours principal : créer, écrire, retrouver le texte après rechargement', async ({
   page,
 }) => {

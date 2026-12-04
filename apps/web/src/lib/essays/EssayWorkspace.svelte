@@ -10,6 +10,7 @@
   import AppHeader from '#lib/components/AppHeader.svelte';
   import { docToContent, type EssayContent } from '#lib/editor/convert.js';
   import EssayEditor from '#lib/editor/EssayEditor.svelte';
+  import EssayTitle from './EssayTitle.svelte';
   import { flushSegmentation } from '#lib/editor/plugins/sentences.js';
   import { highlightKey, type HighlightTarget } from '#lib/editor/plugins/highlight.js';
   import { outlineOf, type MoveTarget } from '#lib/editor/outline.js';
@@ -93,7 +94,13 @@
       offline: boolean;
     };
   } = $props();
-  const title = $derived(data.title || UNTITLED);
+  // Titre modifiable en tête de l'éditeur ; l'état initial vient du load
+  // svelte-ignore state_referenced_locally
+  let essayTitle = $state(data.title);
+  const title = $derived(essayTitle.trim() || UNTITLED);
+  // Essai sans titre (tout juste créé) : on commence par le titre
+  // svelte-ignore state_referenced_locally
+  const focusTitle = !data.title.trim();
 
   let showSentences = $state(false);
   let wordCount = $state(0);
@@ -114,7 +121,7 @@
     void docVersion;
     return editor ? docIds(editor.state.doc) : null;
   });
-  const essayMeta = $derived({ id: essayId, title: data.title });
+  const essayMeta = $derived({ id: essayId, title: essayTitle });
 
   function isOrphan(note: Note): boolean {
     // Tant que l'éditeur n'est pas prêt, on ne déclare rien orphelin
@@ -384,10 +391,10 @@
     try {
       if (format === 'md') {
         const content = readContent();
-        const markdown = essayToMarkdown({ title: data.title, sections: content.sections });
+        const markdown = essayToMarkdown({ title: essayTitle, sections: content.sections });
         saveBlob(
           new Blob([markdown], { type: 'text/markdown;charset=utf-8' }),
-          exportFileName(data.title, 'md'),
+          exportFileName(essayTitle, 'md'),
         );
       } else {
         await sync.flush();
@@ -643,6 +650,18 @@
   // svelte-ignore state_referenced_locally
   if (data.offline) sync.status = 'offline';
 
+  /** Sortie du titre (Entrée, flèche bas) : curseur au début du premier paragraphe. */
+  function leaveTitle() {
+    const first = editor && paragraphsOf(editor.state.doc)[0];
+    if (first) focusBlock({ kind: 'paragraph', id: first.id });
+    else editor?.commands.focus('start');
+  }
+
+  function onTitleInput(value: string) {
+    essayTitle = value;
+    sync.setTitle(value);
+  }
+
   function onselection(e: Editor) {
     context = cursorContext(e.state);
   }
@@ -689,6 +708,8 @@
   onkeydown={onWindowKeydown}
 />
 <svelte:document {onvisibilitychange} {onfullscreenchange} />
+<!-- Suit le titre modifié dans l'éditeur -->
+<svelte:head><title>{title} · Plume</title></svelte:head>
 
 <div class={['flex h-screen flex-col', produce && 'bg-surface']} data-produce={produce}>
   {#if !produce}
@@ -791,6 +812,12 @@
             ? 'produce mx-auto max-w-[40rem] px-8 pt-[18vh] pb-[45vh]'
             : 'mx-auto max-w-[46rem] px-10 py-12'}
         >
+          <EssayTitle
+            value={essayTitle}
+            oninput={onTitleInput}
+            onleave={leaveTitle}
+            autofocus={focusTitle}
+          />
           <EssayEditor
             initialContent={data.initial}
             {showSentences}
